@@ -234,6 +234,27 @@ export const authSupabaseService = {
   // ── Email OTP ────────────────────────────────────────────────────────────────
 
   /**
+   * Securely check whether an email account exists in MIZAN.
+   * If existing: sends OTP immediately with shouldCreateUser: false.
+   * Returns { exists: true, otpSent: true } or { exists: false, otpSent: false }.
+   */
+  async checkEmailAccountStatus(email: string): Promise<{ exists: boolean; otpSent: boolean }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalizedEmail,
+      options: {
+        shouldCreateUser: false,
+      },
+    });
+
+    if (!error) {
+      return { exists: true, otpSent: true };
+    }
+
+    return { exists: false, otpSent: false };
+  },
+
+  /**
    * Request an email OTP (magic link / passwordless OTP).
    * Creates a new user if one doesn't exist.
    */

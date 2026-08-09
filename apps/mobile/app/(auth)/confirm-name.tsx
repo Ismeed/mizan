@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, Text, StyleSheet, TextInput,
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Logo } from '../../src/components/ui/Logo';
@@ -17,6 +18,8 @@ import { useAuthStore } from '../../src/stores/auth.store';
 import { resolveGoogleFirstName, resolveGoogleFullName } from '../../src/services/auth.supabase.service';
 import { profileService } from '../../src/services/profile.service';
 
+const NAME_REGEX = /^[a-zA-Z\u00C0-\u024F\u0600-\u06FF\u0750-\u077F '-]+$/;
+
 export default function ConfirmNameScreen() {
   const router = useRouter();
   const { googleName } = useLocalSearchParams<{ googleName?: string }>();
@@ -24,56 +27,61 @@ export default function ConfirmNameScreen() {
   const { confirmName, isLoading, error } = useAuth();
   const { session, user, profile }        = useAuthStore();
 
-  // Requirement 4: Route Protection — Require an authenticated Supabase session & user
+  const surnameRef = useRef<TextInput | null>(null);
+
+  // Require an authenticated Supabase session
   useEffect(() => {
     if (!session || !user) {
       router.replace('/(auth)');
     }
   }, [session, user]);
 
-  // Requirement 5: Resolve proposed initial name (Google full name/first name → params → profile)
-  const resolvedInitial =
-    googleName ||
-    resolveGoogleFullName(user) ||
-    resolveGoogleFirstName(user) ||
-    profile?.displayName ||
-    profile?.firstName ||
-    '';
+  // Extract pre-filled values from Google metadata / user object
+  const metaGiven  = user?.user_metadata?.given_name || user?.user_metadata?.first_name || '';
+  const metaFamily = user?.user_metadata?.family_name || user?.user_metadata?.surname || user?.user_metadata?.last_name || '';
+  
+  const fullProposed = googleName || resolveGoogleFullName(user) || profile?.displayName || '';
+  const initialFirst = metaGiven || resolveGoogleFirstName(user) || fullProposed.split(' ')[0] || profile?.firstName || '';
+  const initialLast  = metaFamily || fullProposed.split(' ').slice(1).join(' ') || profile?.surname || '';
 
-  const [name, setName]             = useState(resolvedInitial);
+  const [firstName, setFirstName]   = useState(initialFirst);
+  const [surname, setSurname]       = useState(initialLast);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  // Sync state if user loads after mount
-  useEffect(() => {
-    if (user && !name) {
-      const best = googleName || resolveGoogleFullName(user) || resolveGoogleFirstName(user) || '';
-      if (best) setName(best);
-    }
-  }, [user, googleName]);
+  const email = user?.email ?? profile?.email ?? '';
 
   if (!session || !user) {
-    return null; // Suppress rendering if unauthenticated; route guard redirects to /(auth)
+    return null;
   }
 
-  // Requirement 6: Save confirmed name (first name & surname) and proceed to preference onboarding
   const handleContinue = async () => {
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.length < 2) {
+    const fn = firstName.trim();
+    const sn = surname.trim();
+
+    if (!fn || fn.length < 2) {
       setLocalError('Please enter your first name (at least 2 characters).');
+      return;
+    }
+    if (!NAME_REGEX.test(fn)) {
+      setLocalError('First name contains invalid characters.');
+      return;
+    }
+    if (!sn || sn.length < 2) {
+      setLocalError('Please enter your surname (at least 2 characters).');
+      return;
+    }
+    if (!NAME_REGEX.test(sn)) {
+      setLocalError('Surname contains invalid characters.');
       return;
     }
     setLocalError(null);
 
     try {
-      const parts     = trimmed.split(' ');
-      const firstName = parts[0] || '';
-      const surname   = parts.slice(1).join(' ') || '';
-
-      const updatedProfile = await profileService.updateNames(firstName, surname);
+      const updatedProfile = await profileService.updateNames(fn, sn);
       if (updatedProfile) {
         useAuthStore.getState().setProfile(updatedProfile);
       } else {
-        await confirmName(trimmed);
+        await confirmName(`${fn} ${sn}`);
       }
       router.replace('/(auth)/onboarding');
     } catch (err: any) {
@@ -113,13 +121,37 @@ export default function ConfirmNameScreen() {
                 </View>
               ) : null}
 
+              {/* Read-only Google Email Badge */}
+              {email ? (
+                <View style={styles.emailBadge}>
+                  <Ionicons name="mail-outline" size={14} color={colors.secondary} />
+                  <Text style={styles.emailBadgeText}>{email}</Text>
+                  <Text style={styles.verifiedText}>Verified</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.fieldGap} />
+
+              {/* First Name (Editable) */}
               <Input
-                label="Full Name"
-                value={name}
-                onChangeText={(v) => { setName(v); setLocalError(null); }}
-                placeholder="e.g. Muhammad Ibrahim"
+                label="First Name"
+                value={firstName}
+                onChangeText={(v) => { setFirstName(v); setLocalError(null); }}
+                placeholder="e.g. Muhammad"
                 autoCapitalize="words"
-                autoFocus={!googleName}
+                returnKeyType="next"
+                onSubmitEditing={() => surnameRef.current?.focus()}
+              />
+
+              <View style={styles.fieldGap} />
+
+              {/* Surname (Editable) */}
+              <Input
+                label="Surname"
+                value={surname}
+                onChangeText={(v) => { setSurname(v); setLocalError(null); }}
+                placeholder="e.g. Ibrahim"
+                autoCapitalize="words"
                 returnKeyType="done"
                 onSubmitEditing={handleContinue}
               />
@@ -185,6 +217,30 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: spacing.md,
   },
+  emailBadge: {
+    flexDirection:   'row',
+    alignItems:      'center',
+    gap:             spacing.xs,
+    backgroundColor: 'rgba(201,168,76,0.1)',
+    borderRadius:    borderRadius.md,
+    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    borderWidth:     1,
+    borderColor:     'rgba(201,168,76,0.25)',
+    marginBottom:    spacing.xs,
+  },
+  emailBadgeText: {
+    flex:       1,
+    fontFamily: typography.bodySemiBold,
+    fontSize:   13,
+    color:      colors.secondary,
+  },
+  verifiedText: {
+    fontFamily: typography.body,
+    fontSize:   11,
+    color:      colors.textMuted,
+  },
+  fieldGap: { height: spacing.sm },
   errorBox: {
     backgroundColor: 'rgba(127,29,29,0.35)',
     borderWidth:    1,
@@ -202,7 +258,7 @@ const styles = StyleSheet.create({
     fontFamily:  typography.body,
     fontSize:    12,
     color:       colors.textMuted,
-    marginTop:   spacing.sm,
+    marginTop:   spacing.md,
     marginBottom: spacing.lg,
     textAlign:   'center',
   },

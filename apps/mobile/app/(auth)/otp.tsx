@@ -22,7 +22,7 @@ export default function OTPScreen() {
   const { email, name, purpose } = useLocalSearchParams<{
     email: string; name?: string; purpose?: string;
   }>();
-  const { verifyOtp, forgotPassword, resetPassword, isLoading, error } = useAuth();
+  const { verifyOtp, requestOtp, forgotPassword, resetPassword, isLoading, error } = useAuth();
   const { onboardingComplete } = useAuthStore();
   // Note: navigation after OTP goes through splash screen, not directly to tabs
 
@@ -140,7 +140,6 @@ export default function OTPScreen() {
     if (isReset) {
       await forgotPassword(email);
     } else {
-      const { requestOtp } = useAuth();
       await requestOtp(email, name);
     }
   };

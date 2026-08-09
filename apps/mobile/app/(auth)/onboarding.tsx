@@ -128,7 +128,23 @@ export default function OnboardingScreen() {
     }
   };
 
+  const requestOSNotifications = async () => {
+    try {
+      // @ts-ignore
+      const Notifications = require('expo-notifications');
+      if (Notifications && typeof Notifications.requestPermissionsAsync === 'function') {
+        await Notifications.requestPermissionsAsync();
+      }
+    } catch {
+      // Non-fatal — permission choice saved regardless
+    }
+  };
+
   const handleFinish = async () => {
+    if (selections.notifications === 'yes') {
+      await requestOSNotifications();
+    }
+
     await completeOnboarding({
       language:      selections.language,
       madhhab:       selections.madhhab,

@@ -42,7 +42,9 @@
     ],
     "scheme": "mizan",
     "extra": {
-      "router": {},
+      "router": {
+        "origin": false
+      },
       "eas": {
         "projectId": "1f2f47e2-7a9d-4cd2-b6a5-b86b7a25ec52"
       }

@@ -32,6 +32,20 @@ export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError]         = useState<string | null>(null);
 
+  // ── Check Email Account Status ─────────────────────────────────────────
+  const checkEmailStatus = async (email: string): Promise<{ exists: boolean; otpSent: boolean }> => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      return await authSupabaseService.checkEmailAccountStatus(email);
+    } catch (err: any) {
+      setError(err.message ?? 'Failed to check account status.');
+      return { exists: false, otpSent: false };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // ── Email OTP — Step 1 ──────────────────────────────────────────────────
   const requestOtp = async (email: string, name?: string): Promise<boolean> => {
     setIsLoading(true);
@@ -195,6 +209,7 @@ export const useAuth = () => {
     error:              error ?? storeError,
 
     // New passwordless actions
+    checkEmailStatus,
     requestOtp,
     verifyOtp,
     signInWithGoogle,
