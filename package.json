@@ -17,8 +17,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "dev": "turbo run dev",
-    "emulator": "node scripts/android-emulator/server.mjs"
+    "dev": "turbo run dev"
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
