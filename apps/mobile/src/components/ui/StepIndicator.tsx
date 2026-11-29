@@ -36,7 +36,8 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
                 <Text
                   style={[
                     styles.stepText,
-                    (isCompleted || isActive) && styles.activeText,
+                    isCompleted && styles.completedText,
+                    isActive && styles.activeText,
                   ]}
                 >
                   {step}
@@ -109,8 +110,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
   },
-  activeText: {
+  completedText: {
     color: colors.primaryDark,
+  },
+  activeText: {
+    color: colors.secondary,
   },
   line: {
     flex: 1,

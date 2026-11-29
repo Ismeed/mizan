@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   bubble: {
+    flexShrink: 1,
     padding: spacing.md,
     borderRadius: borderRadius.lg,
   },

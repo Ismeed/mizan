@@ -23,9 +23,9 @@ async function fetchNisab(currency: string): Promise<number> {
     return cachedNisab.value;
   }
   try {
-    const res   = await apiClient.get('/zakat/nisab-rates');
+    const res   = await apiClient.get('/zakat/nisab-rates', { timeout: 2500 });
     const rates = res.data?.data as Array<{ type: string; value_in_grams: number; price_per_gram_ngn?: number; price_per_gram_usd?: number }>;
-    const silver = rates.find(r => r.type === 'SILVER');
+    const silver = rates?.find(r => r.type === 'SILVER');
     if (silver) {
       const pricePerGram = silver.price_per_gram_ngn ?? (silver.price_per_gram_usd ?? 0) * 1600;
       const nisab = silver.value_in_grams * pricePerGram;
@@ -42,30 +42,32 @@ export const useZakat = () => {
   const activeCurrency = store.currency || globalCurrency || 'NGN';
   const activeMadhhab  = MadhhabProvider.getActiveMadhhabCode();
 
-  const calculate = async (): Promise<ZakatEngineResult | null> => {
-    store.setIsCalculating(true);
+  const calculate = async (overrideSelectedTypes?: string[]): Promise<ZakatEngineResult | null> => {
+    const fresh = useZakatStore.getState();
+    fresh.setIsCalculating(true);
     try {
       const nisabThreshold = await fetchNisab(activeCurrency);
+      const latest = useZakatStore.getState();
 
       const input = {
-        cash:           parseFloat(store.cash)        || 0,
-        gold:           parseFloat(store.gold)        || 0,
-        silver:         parseFloat(store.silver)      || 0,
-        business:       parseFloat(store.business)    || 0,
-        investments:    parseFloat(store.investments) || 0,
-        agriculture:    parseFloat(store.agriculture) || 0,
-        irrigation:     store.irrigation,
-        livestockCounts: store.livestockCounts,
-        other:          parseFloat(store.other)       || 0,
-        debts:          parseFloat(store.debts)       || 0,
-        selectedTypes:  store.selectedTypes,
+        cash:            parseFloat(latest.cash)        || 0,
+        gold:            parseFloat(latest.gold)        || 0,
+        silver:          parseFloat(latest.silver)      || 0,
+        business:        parseFloat(latest.business)    || 0,
+        investments:     parseFloat(latest.investments) || 0,
+        agriculture:     parseFloat(latest.agriculture) || 0,
+        irrigation:      latest.irrigation,
+        livestockCounts: latest.livestockCounts,
+        other:           parseFloat(latest.other)       || 0,
+        debts:           parseFloat(latest.debts)       || 0,
+        selectedTypes:   overrideSelectedTypes ?? latest.selectedTypes,
         nisabThreshold,
-        currency:       activeCurrency,
-        madhhab:        activeMadhhab,
+        currency:        activeCurrency,
+        madhhab:         activeMadhhab,
       };
 
       const result = zakatEngine.calculate(input);
-      store.setEngineResult(result);
+      useZakatStore.getState().setEngineResult(result);
 
       // Auto-save to local history (non-blocking)
       historyService.saveZakat(result).catch(() => { /* storage error — ignore */ });
@@ -79,7 +81,7 @@ export const useZakat = () => {
       console.error('[useZakat] Calculation error:', err);
       return null;
     } finally {
-      store.setIsCalculating(false);
+      useZakatStore.getState().setIsCalculating(false);
     }
   };
 

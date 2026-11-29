@@ -182,7 +182,7 @@ export default function ZakatDetailsScreen() {
 
   const {
     cash, gold, silver, business, investments, agriculture, other,
-    irrigation, livestockCounts, debts,
+    irrigation, livestockCounts, debts, currency,
     setField, setIrrigation, setLivestockCount, setSelectedTypes,
     calculate, isCalculating,
   } = useZakat();
@@ -191,7 +191,7 @@ export default function ZakatDetailsScreen() {
 
   const handleCalculate = async () => {
     setSelectedTypes(selectedTypes);
-    const result = await calculate();
+    const result = await calculate(selectedTypes);
     if (result) router.push('/zakat/results');
   };
 
@@ -230,7 +230,7 @@ export default function ZakatDetailsScreen() {
             <Text style={styles.stepText}>Step 2 of 3</Text>
             <Text style={styles.title}>Asset Values</Text>
             <Text style={styles.subtitle}>
-              Enter the current market value of each selected asset in Naira (₦).
+              Enter the current market value of each selected asset in {currency} ({getCurrencySymbol(currency)}).
             </Text>
           </View>
 

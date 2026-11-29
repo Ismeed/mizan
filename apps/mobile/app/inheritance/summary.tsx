@@ -22,7 +22,7 @@ function formatCurrency(amount: number, currency: string): string {
 
 export default function InheritanceSummaryScreen() {
   const router = useRouter();
-  const { totalEstate, debts, funeralExpenses, wasiyyah, heirs, currency, isCalculating, calculate } = useInheritance();
+  const { totalEstate, debts, funeralExpenses, wasiyyah, heirs, currency, madhhab, isCalculating, calculate } = useInheritance();
 
   const netEstate = Math.max(
     0,
@@ -120,7 +120,7 @@ export default function InheritanceSummaryScreen() {
           <View style={styles.infoBox}>
             <Ionicons name="information-circle-outline" size={16} color={colors.secondary} />
             <Text style={styles.infoText}>
-              Shares are calculated according to the Hanafi school of Islamic law, based on Quran 4:11-12 and 4:176.
+              Shares are calculated according to the {madhhab ? madhhab.charAt(0).toUpperCase() + madhhab.slice(1).toLowerCase() : 'Hanafi'} school of Islamic law, based on Quran 4:11-12 and 4:176.
             </Text>
           </View>
         </ScrollView>

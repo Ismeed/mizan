@@ -49,8 +49,10 @@ export default function LearnScreen() {
   const router = useRouter();
 
   const handleAskAssistant = (message: string) => {
-    // Assuming AI tab accepts message via deep link
-    router.push(`/(tabs)/ai?message=${encodeURIComponent(message)}` as any);
+    router.push({
+      pathname: '/(tabs)/ai-assistant',
+      params: { message },
+    } as any);
   };
 
   return (

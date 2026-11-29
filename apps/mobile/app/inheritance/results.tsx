@@ -121,8 +121,10 @@ export default function InheritanceResultsScreen() {
 
   const handleHome = () => {
     reset();
-    router.dismissAll();
-    router.replace('/');
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace('/(tabs)');
   };
 
   return (

@@ -47,11 +47,15 @@ const summaryStyles = StyleSheet.create({
   large:     { fontSize: 18, fontWeight: '800' },
 });
 
+function isLivestockCategory(id: string): boolean {
+  return id === 'livestock' || id.startsWith('livestock_');
+}
+
 // ─── Category card ────────────────────────────────────────────────────────────
 function CategoryCard({ cat, currency }: { cat: CategoryResult; currency: string }) {
   const [expanded, setExpanded] = useState(false);
 
-  const isLivestock = cat.id === 'livestock';
+  const isLivestock = isLivestockCategory(cat.id);
   const showAmount  = !isLivestock && cat.declared > 0;
 
   return (
@@ -219,13 +223,14 @@ export default function ZakatResultsScreen() {
 
   const handleHome = () => {
     reset();
-    router.dismissAll();
-    router.replace('/');
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
+    router.replace('/(tabs)');
   };
 
   const meetsNisab = netZakatableWealth >= nisabThreshold;
-  const liveCats   = categories.filter(c => c.id !== 'livestock');
-  const livestock  = categories.find(c => c.id === 'livestock');
+  const hasEligibleLivestock = categories.some(c => isLivestockCategory(c.id) && c.isEligible);
 
   return (
     <SafeScreen edges={['top', 'bottom', 'left', 'right']}>
@@ -301,7 +306,7 @@ export default function ZakatResultsScreen() {
         )}
 
         {/* ── Livestock notice ── */}
-        {livestock && livestock.isEligible && (
+        {hasEligibleLivestock && (
           <View style={styles.livestockNote}>
             <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
             <Text style={styles.livestockNoteText}>

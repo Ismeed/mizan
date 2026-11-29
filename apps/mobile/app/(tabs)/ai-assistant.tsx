@@ -13,6 +13,7 @@ import { QuickPrompt } from '../../src/components/ai/QuickPrompt';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
+import { useLocalSearchParams } from 'expo-router';
 import { useAI } from '../../src/hooks/useAI';
 
 const QUICK_PROMPTS = [
@@ -25,10 +26,19 @@ const QUICK_PROMPTS = [
 ];
 
 export default function AIAssistantScreen() {
+  const { message: incomingMessage } = useLocalSearchParams<{ message?: string }>();
   const { messages, isTyping, sendMessage } = useAI();
   const [input, setInput] = useState('');
   const flatListRef = useRef<FlatList>(null);
+  const lastHandledPrompt = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    if (incomingMessage && incomingMessage !== lastHandledPrompt.current) {
+      lastHandledPrompt.current = incomingMessage;
+      sendMessage(incomingMessage);
+    }
+  }, [incomingMessage]);
 
   const scrollToBottom = () => {
     setTimeout(() => {

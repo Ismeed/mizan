@@ -11,6 +11,7 @@ import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
 import { useAuth } from '../../src/hooks/useAuth';
+import { useSettingsStore, MadhhabCode, CurrencyCode, LanguageCode } from '../../src/stores/settings.store';
 
 const { width } = Dimensions.get('window');
 
@@ -143,6 +144,17 @@ export default function OnboardingScreen() {
   const handleFinish = async () => {
     if (selections.notifications === 'yes') {
       await requestOSNotifications();
+    }
+
+    const settings = useSettingsStore.getState();
+    if (selections.language) {
+      await settings.setLanguage(selections.language as LanguageCode).catch(() => {});
+    }
+    if (selections.madhhab) {
+      await settings.setMadhhab(selections.madhhab as MadhhabCode).catch(() => {});
+    }
+    if (selections.currency) {
+      await settings.setCurrency(selections.currency as CurrencyCode).catch(() => {});
     }
 
     await completeOnboarding({

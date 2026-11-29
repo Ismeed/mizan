@@ -52,6 +52,8 @@ export const HeirCounter: React.FC<HeirCounterProps> = ({
         <TouchableOpacity
           onPress={onDecrement}
           disabled={disabled || isMinReached}
+          accessibilityRole="button"
+          accessibilityLabel={`Decrease ${label}`}
           style={[styles.button, (disabled || isMinReached) && styles.buttonDisabled]}
         >
           <Ionicons name="remove" size={20} color={disabled || isMinReached ? colors.textMuted : colors.white} />
@@ -62,6 +64,8 @@ export const HeirCounter: React.FC<HeirCounterProps> = ({
         <TouchableOpacity
           onPress={onIncrement}
           disabled={disabled || isMaxReached}
+          accessibilityRole="button"
+          accessibilityLabel={`Increase ${label}`}
           style={[styles.button, (disabled || isMaxReached) && styles.buttonDisabled]}
         >
           <Ionicons name="add" size={20} color={disabled || isMaxReached ? colors.textMuted : colors.white} />
