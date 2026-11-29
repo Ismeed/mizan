@@ -7,7 +7,7 @@ import type { ResultItem } from '@mizan/shared';
 
 export class LivestockReportContentAdapter {
   static formatLivestockItem(item: ResultItem) {
-    const payload = item.authoritativePayload;
+    const payload = item.decision.authoritativePayload as Record<string, any> | undefined;
     return {
       animalType: item.subject.subjectId,
       status: item.status,
@@ -16,7 +16,7 @@ export class LivestockReportContentAdapter {
       herdCount: payload?.herdCount,
       animalObligations: payload?.animalObligations ?? [],
       decisionCode: item.decision.decisionCode,
-      evidenceReferences: item.evidenceLinks.map((e) => e.evidenceId),
+      evidenceReferences: (item.evidence ?? []).map((e) => e.evidenceId),
     };
   }
 }

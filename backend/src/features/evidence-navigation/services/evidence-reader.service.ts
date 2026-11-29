@@ -78,7 +78,7 @@ export class EvidenceReaderService {
       citation: {
         short: citation.reference.short,
         full: citation.reference.full,
-        direction: citation.formatting.direction === 'RTL' ? 'RTL' : 'LTR',
+        direction: input.languageTag.toLowerCase().startsWith('ar') ? 'RTL' : 'LTR',
       },
       formattedContent: {
         originalText: citation.content.originalText,

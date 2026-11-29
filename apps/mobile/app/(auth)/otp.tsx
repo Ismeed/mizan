@@ -88,7 +88,12 @@ export default function OTPScreen() {
   // Paste support
   const handlePaste = async () => {
     try {
-      const text   = await Clipboard.getString();
+      let text = '';
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+        text = await navigator.clipboard.readText();
+      } else if (Clipboard && typeof Clipboard.getString === 'function') {
+        text = await Clipboard.getString();
+      }
       const digits = text.replace(/\D/g, '').slice(0, OTP_LENGTH).split('');
       const filled = [...Array(OTP_LENGTH).fill('')];
       digits.forEach((d, i) => { filled[i] = d; });

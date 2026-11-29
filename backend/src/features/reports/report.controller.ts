@@ -5,7 +5,7 @@
  */
 
 import { Request, Response } from 'express';
-import { CalculationResultRepositoryService } from '../results/services/calculation-result-repository.service';
+import { CalculationResultRepository } from '../results/services/calculation-result-repository.service';
 import { ReportRenderingService } from './services/report-rendering.service';
 import { ReportAssemblyService } from './services/report-assembly.service';
 import { AIReportContextService } from './services/ai-report-context.service';
@@ -16,7 +16,7 @@ export class ReportController {
   async getInheritanceReport(req: Request, res: Response) {
     try {
       const calculationId = req.params.calculationId;
-      const envelope = await CalculationResultRepositoryService.getByCalculationId(calculationId);
+      const envelope = await CalculationResultRepository.getByCalculationId(calculationId);
 
       if (!envelope) {
         return sendError(res, 'Calculation result envelope not found', 404);
@@ -46,7 +46,7 @@ export class ReportController {
   async getZakatReport(req: Request, res: Response) {
     try {
       const calculationId = req.params.calculationId;
-      const envelope = await CalculationResultRepositoryService.getByCalculationId(calculationId);
+      const envelope = await CalculationResultRepository.getByCalculationId(calculationId);
 
       if (!envelope) {
         return sendError(res, 'Calculation result envelope not found', 404);
@@ -76,7 +76,7 @@ export class ReportController {
   async getReportEnvelope(req: Request, res: Response) {
     try {
       const calculationId = req.params.calculationId;
-      const envelope = await CalculationResultRepositoryService.getByCalculationId(calculationId);
+      const envelope = await CalculationResultRepository.getByCalculationId(calculationId);
 
       if (!envelope) {
         return sendError(res, 'Calculation result envelope not found', 404);
@@ -87,7 +87,7 @@ export class ReportController {
         reportType: (req.query.reportType as any) ?? 'DETAILED_REPORT',
       });
 
-      return sendSuccess(res, report, 'Standard report envelope assembled successfully');
+      return sendSuccess(res, report, 200);
     } catch (error: any) {
       return sendError(res, error.message || 'Failed to assemble report envelope', 500);
     }
@@ -96,7 +96,7 @@ export class ReportController {
   async getAIReportContext(req: Request, res: Response) {
     try {
       const calculationId = req.params.calculationId;
-      const envelope = await CalculationResultRepositoryService.getByCalculationId(calculationId);
+      const envelope = await CalculationResultRepository.getByCalculationId(calculationId);
 
       if (!envelope) {
         return sendError(res, 'Calculation result envelope not found', 404);
@@ -105,7 +105,7 @@ export class ReportController {
       const report = ReportAssemblyService.assembleReport({ envelope });
       const aiContext = AIReportContextService.buildReportAIContext(report);
 
-      return sendSuccess(res, aiContext, 'Report AI context packaged successfully');
+      return sendSuccess(res, aiContext, 200);
     } catch (error: any) {
       return sendError(res, error.message || 'Failed to package AI report context', 500);
     }

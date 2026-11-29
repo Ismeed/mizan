@@ -21,9 +21,9 @@ export class ExplanationsController {
         LanguageRegistryService.getLanguage('ar'),
         LanguageRegistryService.getLanguage('ha'),
       ].filter(Boolean);
-      return sendSuccess(res, languages, 'Languages fetched successfully');
+      sendSuccess(res, languages, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -36,9 +36,9 @@ export class ExplanationsController {
         LanguageRegistryService.getLocale('ar-SA'),
         LanguageRegistryService.getLocale('ha-NG'),
       ].filter(Boolean);
-      return sendSuccess(res, locales, 'Locales fetched successfully');
+      sendSuccess(res, locales, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -47,11 +47,12 @@ export class ExplanationsController {
       const { termId } = req.params;
       const term = TerminologyRegistryService.getTerm(termId);
       if (!term) {
-        return sendError(res, 'Term not found', 404);
+        sendError(res, 'Term not found', 404);
+        return;
       }
-      return sendSuccess(res, term, 'Terminology record fetched successfully');
+      sendSuccess(res, term, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -61,11 +62,12 @@ export class ExplanationsController {
       const version = (req.query.version as string) || '1.0.0';
       const record = ExplanationRegistryService.getExplanation(explanationId, version);
       if (!record) {
-        return sendError(res, 'Explanation record not found', 404);
+        sendError(res, 'Explanation record not found', 404);
+        return;
       }
-      return sendSuccess(res, record, 'Explanation record fetched successfully');
+      sendSuccess(res, record, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -73,7 +75,8 @@ export class ExplanationsController {
     try {
       const { explanationId, version, languageTag, locale, selectedMadhhab, structuredResult } = req.body;
       if (!explanationId || !structuredResult) {
-        return sendError(res, 'explanationId and structuredResult are required', 400);
+        sendError(res, 'explanationId and structuredResult are required', 400);
+        return;
       }
 
       const rendered = ExplanationResolverService.resolveExplanation({
@@ -85,9 +88,9 @@ export class ExplanationsController {
         structuredResult,
       });
 
-      return sendSuccess(res, rendered, 'Explanation rendered successfully');
+      sendSuccess(res, rendered, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -95,7 +98,8 @@ export class ExplanationsController {
     try {
       const { calculationId, explanationId, structuredResult, selectedMadhhab, languageTag } = req.body;
       if (!calculationId || !explanationId || !structuredResult) {
-        return sendError(res, 'calculationId, explanationId, and structuredResult are required', 400);
+        sendError(res, 'calculationId, explanationId, and structuredResult are required', 400);
+        return;
       }
 
       const rendered = ExplanationResolverService.resolveExplanation({
@@ -111,9 +115,9 @@ export class ExplanationsController {
         structuredResult
       );
 
-      return sendSuccess(res, aiPackage, 'AI explanation context package built successfully');
+      sendSuccess(res, aiPackage, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 
@@ -126,9 +130,9 @@ export class ExplanationsController {
         [],
         ['MIRATH-EXPLANATION-SPOUSE-SHARE-001']
       );
-      return sendSuccess(res, coverage, 'Coverage report generated successfully');
+      sendSuccess(res, coverage, 200);
     } catch (err: any) {
-      return sendError(res, err.message, 500);
+      sendError(res, err.message, 500);
     }
   }
 }

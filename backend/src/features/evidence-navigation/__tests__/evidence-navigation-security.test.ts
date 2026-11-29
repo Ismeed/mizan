@@ -1,8 +1,6 @@
-import {
-  getMandatoryAIRestrictions,
-  EvidenceNavigationBuilderService,
-  EvidenceNavigationValidationService,
-} from '../../../../../packages/shared/src';
+import { getMandatoryAIRestrictions } from '@mizan/shared';
+import { EvidenceNavigationBuilderService } from '../services/evidence-navigation-builder.service';
+import { EvidenceNavigationValidationService } from '../services/evidence-navigation-validation.service';
 import { EvidenceNavigationSigningService } from '../services/evidence-navigation-signing.service';
 
 describe('Evidence Navigation Security & AI Safety (Phase 15)', () => {

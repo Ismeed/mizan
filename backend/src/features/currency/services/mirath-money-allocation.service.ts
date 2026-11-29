@@ -6,7 +6,7 @@
  * Exact fractions remain authoritative — monetary amounts are derived via exact Decimal arithmetic.
  */
 
-import { HeirShare, MirathMonetaryDistribution, MoneyValue } from '@mizan/shared';
+import { HeirShareResult, MirathMonetaryDistribution, MoneyValue } from '@mizan/shared';
 import { MoneyArithmeticService } from './money-arithmetic.service';
 import { MonetaryRoundingService } from './monetary-rounding.service';
 import { AllocationCandidate, MonetaryRemainderService } from './monetary-remainder.service';
@@ -15,13 +15,13 @@ export class MirathMoneyAllocationService {
   public static allocateEstate(input: {
     calculationId: string;
     netEstateMoney: MoneyValue;
-    heirShares: HeirShare[];
+    heirShares: HeirShareResult[];
   }): MirathMonetaryDistribution {
     const { calculationId, netEstateMoney, heirShares } = input;
     const activeShares = heirShares.filter((s) => s.count > 0 && !s.isBlocked);
 
     const candidates: AllocationCandidate[] = [];
-    const heirMetaMap: Map<string, HeirShare> = new Map();
+    const heirMetaMap: Map<string, HeirShareResult> = new Map();
 
     for (const share of activeShares) {
       const heirKey = share.key.toUpperCase();
@@ -65,7 +65,7 @@ export class MirathMoneyAllocationService {
         unroundedAllocationDecimal: candidate.unroundedDecimal,
         finalMoney: rec.finalMoney,
         roundingAdjustmentMinor: rec.adjustmentMinor,
-        appliedRuleIds: meta.appliedRules || [],
+        appliedRuleIds: (meta as HeirShareResult & { appliedRules?: string[] }).appliedRules || [],
       };
     });
 

@@ -26,6 +26,6 @@ export class AIEvidenceRetrievalPolicyService {
       return mode === 'RELATED_APPROVED_EXPLANATIONS' || mode === 'RELATED_APPROVED_TERMINOLOGY';
     }
 
-    return mode === 'NO_ADDITIONAL_RETRIEVAL';
+    return false;
   }
 }

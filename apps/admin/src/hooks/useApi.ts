@@ -19,7 +19,9 @@ export function useApiMutation<TData, TVariables>(
 ) {
   return useMutation<TData, Error, TVariables>({
     mutationFn: async (variables) => {
-      const { data } = await apiClient[method](url, variables);
+      const { data } = method === 'delete'
+        ? await apiClient.delete<TData>(url, { data: variables })
+        : await apiClient[method]<TData>(url, variables);
       return data;
     },
     ...options

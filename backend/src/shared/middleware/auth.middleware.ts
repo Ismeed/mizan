@@ -64,7 +64,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
             id: userId,
             email: email ?? `${userId}@supabase.user`,
             name: email?.split('@')[0] ?? 'MIZAN User',
-            onboardingCompleted: true,
+            onboarding_complete: true,
           },
         });
       } catch {
@@ -74,15 +74,16 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
           email: email ?? `${userId}@supabase.user`,
           name: 'MIZAN User',
           role: 'USER',
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          created_at: new Date(),
+          updated_at: new Date(),
         } as any;
       }
     }
 
+    const resolvedUser = user!;
     (req as any).user = {
-      ...user,
-      userId: user.id,
+      ...resolvedUser,
+      userId: resolvedUser.id,
     };
 
     next();

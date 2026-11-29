@@ -22,11 +22,20 @@
  * CRITICAL: NEVER call logout() or revokeSession() for 400, 403, 404,
  * 409, 422, 429, 5xx, or network errors. Those are feature-level errors.
  */
+import { Platform } from 'react-native';
 import axios, { AxiosRequestConfig } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { API_URL } from '../constants/api';
 import { useAuthStore } from '../stores/auth.store';
 import { getAccessToken } from '../lib/supabase';
+
+async function clearSecureStoreTokens(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Promise.all([
+    SecureStore.deleteItemAsync('auth_token'),
+    SecureStore.deleteItemAsync('refresh_token'),
+  ]).catch(() => {});
+}
 
 // ── Singleton axios instance ─────────────────────────────────────────────────
 export const apiClient = axios.create({
@@ -57,9 +66,13 @@ apiClient.interceptors.request.use(
       token = await getAccessToken();
     }
 
-    // 3. Fallback to SecureStore
-    if (!token) {
-      token = await SecureStore.getItemAsync('auth_token');
+    // 3. Fallback to SecureStore (native only)
+    if (!token && Platform.OS !== 'web') {
+      try {
+        token = await SecureStore.getItemAsync('auth_token');
+      } catch {
+        token = null;
+      }
     }
 
     if (token) {
@@ -116,11 +129,7 @@ apiClient.interceptors.response.use(
     if (originalRequest._retry) {
       console.warn('[APIClient] AUTH_REFRESH_FAILED: retry already attempted, revoking session');
       useAuthStore.getState().revokeSession();
-      // Clear SecureStore tokens
-      await Promise.all([
-        SecureStore.deleteItemAsync('auth_token'),
-        SecureStore.deleteItemAsync('refresh_token'),
-      ]).catch(() => {});
+      await clearSecureStoreTokens();
       return Promise.reject(error);
     }
 
@@ -128,10 +137,7 @@ apiClient.interceptors.response.use(
     if (originalRequest._isRefreshRequest) {
       console.warn('[APIClient] AUTH_REFRESH_FAILED: refresh token rejected, revoking session');
       useAuthStore.getState().revokeSession();
-      await Promise.all([
-        SecureStore.deleteItemAsync('auth_token'),
-        SecureStore.deleteItemAsync('refresh_token'),
-      ]).catch(() => {});
+      await clearSecureStoreTokens();
       return Promise.reject(error);
     }
 
@@ -180,10 +186,7 @@ apiClient.interceptors.response.use(
       console.warn('[APIClient] AUTH_REFRESH_FAILED: revoking session');
       processQueue(null);
       useAuthStore.getState().revokeSession();
-      await Promise.all([
-        SecureStore.deleteItemAsync('auth_token'),
-        SecureStore.deleteItemAsync('refresh_token'),
-      ]).catch(() => {});
+      await clearSecureStoreTokens();
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

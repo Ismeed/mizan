@@ -133,19 +133,69 @@ runTest('Test Case 5: Radd (Surplus Return to Fard heirs)', () => {
   assertClose(result.totalAllocated, 1_000_000, 'Total allocated must match estate');
 });
 
-runTest('Test Case 6: Hajb — Son blocks Grandfather', () => {
+runTest('Test Case 6: Hajb — Father blocks Paternal Grandfather', () => {
   const input: MirathInput = {
     netEstate: 500_000,
-    heirs: { ...emptyHeirs, sons: 1, paternalGrandfathers: 1 }
+    heirs: { ...emptyHeirs, father: 1, paternalGrandfathers: 1 }
   };
   const result = calculateMirath(input);
 
-  const son = getShare(result.shares, 'sons');
-  assertClose(son.totalAmount, 500_000, 'Son should inherit ALL');
+  const father = getShare(result.shares, 'father');
+  assertClose(father.totalAmount, 500_000, 'Father should inherit ALL');
 
   const grandfather = getShare(result.shares, 'paternalGrandfathers');
-  assertClose(grandfather.totalAmount, 0, 'Grandfather should be BLOCKED');
+  assertClose(grandfather.totalAmount, 0, 'Grandfather should be BLOCKED by Father');
   assert(grandfather.isBlocked, 'Grandfather should be marked as isBlocked');
+});
+
+runTest('Test Case 6b: Son + Paternal Grandfather (Grandfather takes 1/6, Son takes 5/6) and Son blocks Full Brother', () => {
+  const input: MirathInput = {
+    netEstate: 600_000,
+    heirs: { ...emptyHeirs, sons: 1, paternalGrandfathers: 1, fullBrothers: 1 }
+  };
+  const result = calculateMirath(input);
+
+  const grandfather = getShare(result.shares, 'paternalGrandfathers');
+  assert(!grandfather.isBlocked, 'Grandfather is NOT blocked by Son');
+  assertClose(grandfather.totalAmount, 100_000, 'Grandfather gets 1/6 = 100,000');
+
+  const son = getShare(result.shares, 'sons');
+  assertClose(son.totalAmount, 500_000, 'Son gets 5/6 = 500,000');
+
+  const brother = getShare(result.shares, 'fullBrothers');
+  assert(brother.isBlocked, 'Full Brother is blocked by Son');
+  assertClose(brother.totalAmount, 0, 'Full Brother gets 0');
+
+  assertClose(result.totalAllocated, 600_000, 'Total allocated must match estate');
+});
+
+runTest('Test Case 6c: Father + 1 Daughter (Father gets 1/6 Fard + 1/3 Residue = 1/2)', () => {
+  const input: MirathInput = {
+    netEstate: 1_200_000,
+    heirs: { ...emptyHeirs, daughters: 1, father: 1 }
+  };
+  const result = calculateMirath(input);
+
+  const daughter = getShare(result.shares, 'daughters');
+  assertClose(daughter.totalAmount, 600_000, 'Daughter gets 1/2 = 600,000');
+
+  const father = getShare(result.shares, 'father');
+  assertClose(father.totalAmount, 600_000, 'Father gets 1/6 + 1/3 residue = 600,000');
+
+  assertClose(result.totalAllocated, 1_200_000, 'Total allocated must match estate');
+});
+
+runTest('Test Case 6d: Full Brother + Full Sister (2:1 residue, no duplicate entries)', () => {
+  const input: MirathInput = {
+    netEstate: 900_000,
+    heirs: { ...emptyHeirs, fullBrothers: 1, fullSisters: 1 }
+  };
+  const result = calculateMirath(input);
+
+  assert(result.shares.filter(s => s.key === 'fullSisters').length === 1, 'No duplicate fullSisters entry');
+  assertClose(getShare(result.shares, 'fullBrothers').totalAmount, 600_000, 'Full brother gets 2/3');
+  assertClose(getShare(result.shares, 'fullSisters').totalAmount, 300_000, 'Full sister gets 1/3');
+  assertClose(result.totalAllocated, 900_000, 'Total allocated must match estate');
 });
 
 runTest('Test Case 7: Al-Umariyyatan', () => {

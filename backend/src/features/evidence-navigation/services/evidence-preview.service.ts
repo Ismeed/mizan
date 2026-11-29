@@ -41,17 +41,25 @@ export class EvidencePreviewService {
 
     const navId = input.navigationId || `PREVIEW-${input.evidenceId}-${Date.now()}`;
 
+    const previewType = (
+      ['QURAN', 'HADITH', 'FIQH_REFERENCE', 'SCHOLARLY_REFERENCE'].includes(evidence.evidenceType)
+        ? evidence.evidenceType
+        : 'SCHOLARLY_REFERENCE'
+    ) as 'QURAN' | 'HADITH' | 'FIQH_REFERENCE' | 'SCHOLARLY_REFERENCE';
+
+    const direction: 'LTR' | 'RTL' = input.languageTag.toLowerCase().startsWith('ar') ? 'RTL' : 'LTR';
+
     return {
       navigationId: navId,
       evidencePreview: {
         evidenceId: evidence.evidenceId,
         evidenceVersion: evidence.version,
-        evidenceType: evidence.evidenceType,
+        evidenceType: previewType,
         citation: {
           short: citation.reference.short,
           full: citation.reference.full,
           languageTag: input.languageTag,
-          direction: citation.formatting.direction === 'RTL' ? 'RTL' : 'LTR',
+          direction,
         },
         approvedTextPreview,
         supports: input.supportsCategory || EvidenceSupportsCategory.DECISION,

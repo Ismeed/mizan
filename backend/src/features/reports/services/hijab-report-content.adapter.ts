@@ -7,13 +7,14 @@ import type { ResultItem } from '@mizan/shared';
 
 export class HijabReportContentAdapter {
   static formatHijabItem(item: ResultItem) {
+    const payload = item.decision.authoritativePayload as Record<string, any> | undefined;
     return {
       heir: item.subject.subjectId,
       status: item.status,
-      blockedBy: item.authoritativePayload?.blockedBy ?? 'CANONICAL_HEIR_RULE',
-      removeFromShareDistribution: item.authoritativePayload?.removeFromShareDistribution ?? true,
+      blockedBy: payload?.blockedBy ?? 'CANONICAL_HEIR_RULE',
+      removeFromShareDistribution: payload?.removeFromShareDistribution ?? true,
       decisionCode: item.decision.decisionCode,
-      evidenceReferences: item.evidenceLinks.map((e) => e.evidenceId),
+      evidenceReferences: (item.evidence ?? []).map((e) => e.evidenceId),
     };
   }
 }

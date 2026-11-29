@@ -42,13 +42,16 @@ export class ResultReconciliationService {
       checkCode: 'NO_BLOCKED_HEIR_ALLOCATION',
       status: resultItems
         .filter((i) => i.status === 'BLOCKED')
-        .every((i) => i.monetaryValues.every((m) => m.money.value.amountMinor === '0'))
+        .every((i) => i.monetaryValues.every((m) => m.money.amountMinor === '0'))
         ? ('PASSED' as const)
         : ('FAILED' as const),
       details: 'Blocked heirs receive 0 monetary allocation',
     };
 
     const checks = [checkEligibleProcessed, checkNoBlockedAllocation];
+
+    const minorNum = Number(netEstateMinor) || 0;
+    const decimalAmount = (minorNum / 100).toFixed(2);
 
     return {
       status: numSum <= denCommon ? 'RECONCILED' : 'RECONCILED_WITH_ROUNDING',
@@ -60,7 +63,10 @@ export class ResultReconciliationService {
         netEstate: [
           {
             currencyCode: 'NGN',
-            value: { representationType: 'MINOR_UNITS', amountMinor: netEstateMinor },
+            representationType: 'MINOR_UNITS',
+            amountMinor: netEstateMinor,
+            decimalAmount,
+            minorUnitDigits: 2,
           },
         ],
         distributed: [],

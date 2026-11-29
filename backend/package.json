@@ -2,9 +2,9 @@
   "name": "mizan-backend",
   "version": "1.0.0",
   "description": "MIZAN backend - Islamic Financial Assistant API",
-  "main": "dist/server.js",
+  "main": "dist/backend/src/server.js",
   "scripts": {
-    "start": "node dist/server.js",
+    "start": "node dist/backend/src/server.js",
     "dev": "nodemon src/server.ts",
     "build": "tsc",
     "test": "jest",

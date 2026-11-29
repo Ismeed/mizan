@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useState, useEffect } from 'react';
 
@@ -10,12 +11,18 @@ export const useBiometrics = () => {
   }, []);
 
   const checkSupport = async () => {
-    const compatible = await LocalAuthentication.hasHardwareAsync();
-    setIsSupported(compatible);
-    
-    if (compatible) {
-      const enrolled = await LocalAuthentication.isEnrolledAsync();
-      setIsEnrolled(enrolled);
+    if (Platform.OS === 'web') return;
+    try {
+      const compatible = await LocalAuthentication.hasHardwareAsync();
+      setIsSupported(compatible);
+
+      if (compatible) {
+        const enrolled = await LocalAuthentication.isEnrolledAsync();
+        setIsEnrolled(enrolled);
+      }
+    } catch {
+      setIsSupported(false);
+      setIsEnrolled(false);
     }
   };
 

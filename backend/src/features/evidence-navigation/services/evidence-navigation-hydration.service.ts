@@ -46,18 +46,24 @@ export class EvidenceNavigationHydrationService {
     }
 
     // 3. Load Evidence record from server authoritative registry
+    const payloadAny = payload as any;
+    const targetEvidenceId: string = payloadAny.evidence?.evidenceId ?? '';
+    const targetEvidenceVersion: string | undefined = payloadAny.evidence?.evidenceVersion;
+    const targetMadhhab: string = payloadAny.profile?.selectedMadhhab ?? 'HANAFI';
+    const targetLanguageTag: string = payloadAny.profile?.languageTag ?? 'en';
+
     const evidenceRecord = await EvidenceRegistryService.getEvidenceById({
-      evidenceId: payload.evidence.evidenceId,
-      version: payload.evidence.evidenceVersion,
-      madhhab: payload.profile.selectedMadhhab,
-      languageTag: payload.profile.languageTag,
+      evidenceId: targetEvidenceId,
+      version: targetEvidenceVersion,
+      madhhab: targetMadhhab,
+      languageTag: targetLanguageTag,
       allowDraft: authResult.visibilityLevel === 'TECHNICAL_AUDITOR',
     });
 
     if (!evidenceRecord) {
       return this.buildInvalidResponse(
         'NOT_FOUND',
-        `Authoritative evidence record '${payload.evidence.evidenceId}' v${payload.evidence.evidenceVersion} not found or inaccessible for madhhab '${payload.profile.selectedMadhhab}'`,
+        `Authoritative evidence record '${targetEvidenceId}' v${targetEvidenceVersion ?? 'latest'} not found or inaccessible for madhhab '${targetMadhhab}'`,
         traceId
       );
     }
@@ -87,10 +93,10 @@ export class EvidenceNavigationHydrationService {
       }
 
       // Check result item
-      const resultItemId = (payload as any).calculation?.resultItemId;
+      const resultItemId = payloadAny.calculation?.resultItemId;
       if (resultItemId) {
         const dbResultItem = await (prisma as any).resultEvidenceNavigationLinkDb.findFirst({
-          where: { result_item_id: resultItemId, evidence_id: payload.evidence.evidenceId },
+          where: { result_item_id: resultItemId, evidence_id: targetEvidenceId },
         });
         if (dbResultItem) {
           resultItem = {

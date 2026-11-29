@@ -40,6 +40,7 @@ export class MultiCurrencyZakatService {
           targetCurrencyCode: targetCode,
           valuationDate: input.valuationDate || new Date().toISOString().split('T')[0],
           conversionPurpose: 'ZAKAT_ASSET_AGGREGATION',
+          requestedAt: new Date().toISOString(),
         });
 
         processedAssets.push({

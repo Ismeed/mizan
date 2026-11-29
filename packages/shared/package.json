@@ -5,6 +5,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "test": "ts-node src/__tests__/fraction.utils.test.ts && ts-node src/__tests__/mirath.engine.test.ts",
     "lint": "eslint \"src/**/*.ts\""
   },
   "dependencies": {

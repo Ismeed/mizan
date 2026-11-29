@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { config } from '../../../config';
-import { AIEvidenceRequest, VerifiedAIEvidenceContextEnvelope, AIEvidenceResponse } from '../../../../../../packages/shared/src';
+import { AIEvidenceRequest, VerifiedAIEvidenceContextEnvelope, AIEvidenceResponse } from '@mizan/shared';
 import { AI_EVIDENCE_SYSTEM_POLICY_001 } from '../evidence/policies/ai-evidence-system-policy.registry';
 import { AI_EVIDENCE_PROMPT_TEMPLATE_001 } from '../evidence/policies/ai-evidence-prompt-template.registry';
 import { AI_EVIDENCE_RESPONSE_SCHEMA_001 } from '../evidence/policies/ai-evidence-response-schema.registry';

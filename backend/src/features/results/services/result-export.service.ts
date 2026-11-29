@@ -33,7 +33,7 @@ export class ResultExportService {
         monetaryValues: item.monetaryValues.map((mv) => ({
           role: mv.role,
           currency: mv.money.currencyCode,
-          formatted: rendered.formattedValues[mv.valueId]?.formattedString ?? `${mv.money.currencyCode} ${mv.money.value.amountMinor}`,
+          formatted: rendered.formattedValues[mv.valueId]?.formattedString ?? `${mv.money.currencyCode} ${mv.money.amountMinor}`,
         })),
       })),
       audit: envelope.audit,

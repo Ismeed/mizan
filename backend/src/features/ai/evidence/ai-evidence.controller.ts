@@ -252,16 +252,18 @@ export const aiEvidenceController = {
       const { conversationId } = req.params;
       const convo = await prisma.aIEvidenceConversationDb.findUnique({
         where: { conversation_id: conversationId },
-        include: {
-          turns: { orderBy: { turn_number: 'asc' } },
-        },
       });
 
       if (!convo) {
         return sendError(res, 'Conversation not found', 404);
       }
 
-      sendSuccess(res, convo);
+      const turns = await prisma.aIEvidenceConversationTurnDb.findMany({
+        where: { conversation_id: conversationId },
+        orderBy: { turn_number: 'asc' },
+      });
+
+      sendSuccess(res, { ...convo, turns });
     } catch (err) {
       next(err);
     }

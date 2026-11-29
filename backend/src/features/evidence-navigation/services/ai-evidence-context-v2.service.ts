@@ -13,23 +13,24 @@ export class AIEvidenceContextV2Service {
    */
   static buildVerifiedAIContext(hydratedContext: VerifiedHydratedNavigationContext): AIEvidenceContextV2 {
     const payload = hydratedContext.verifiedNavigation;
+    const payloadAny = payload as any;
     const evidenceRec = hydratedContext.evidence as any;
 
-    const lang = payload.profile.languageTag || 'en';
-    const madhhab = payload.profile.selectedMadhhab || 'HANAFI';
+    const lang = payloadAny.profile?.languageTag || 'en';
+    const madhhab = payloadAny.profile?.selectedMadhhab || 'HANAFI';
 
     const citation = EvidenceCitationService.formatCitation(evidenceRec, lang, madhhab);
 
-    const calcContext = payload.calculation
+    const calcContext = payloadAny.calculation
       ? {
-          calculationId: payload.calculation.calculationId,
-          resultId: payload.calculation.resultId,
-          resultItemId: payload.calculation.resultItemId,
-          module: (payload as any).calculation?.module || 'MIRATH',
+          calculationId: payloadAny.calculation.calculationId,
+          resultId: payloadAny.calculation.resultId,
+          resultItemId: payloadAny.calculation.resultItemId,
+          module: payloadAny.calculation?.module || 'MIRATH',
           selectedMadhhab: madhhab,
           languageTag: lang,
-          locale: payload.profile.locale || `${lang}-NG`,
-          currencyCode: payload.profile.currencyCode || 'NGN',
+          locale: payloadAny.profile?.locale || `${lang}-NG`,
+          currencyCode: payloadAny.profile?.currencyCode || 'NGN',
           knowledgeReleaseVersion: payload.versions.knowledgeReleaseVersion || '1.0.0',
           ruleEngineVersion: payload.versions.ruleEngineVersion || '1.0.0',
         }
@@ -44,13 +45,13 @@ export class AIEvidenceContextV2Service {
         originType: payload.origin.originType,
       },
       calculationContext: calcContext,
-      subjectContext: (payload as any).subject
+      subjectContext: payloadAny.subject
         ? {
-            subjectType: (payload as any).subject.subjectType,
-            subjectId: (payload as any).subject.subjectId,
-            subjectVersion: (payload as any).subject.subjectVersion,
-            instanceId: (payload as any).subject.instanceId,
-            approvedLocalizedLabel: (payload as any).subject.subjectId,
+            subjectType: payloadAny.subject.subjectType,
+            subjectId: payloadAny.subject.subjectId,
+            subjectVersion: payloadAny.subject.subjectVersion,
+            instanceId: payloadAny.subject.instanceId,
+            approvedLocalizedLabel: payloadAny.subject.subjectId,
           }
         : null,
       decisionContext: hydratedContext.resultItem
@@ -75,8 +76,8 @@ export class AIEvidenceContextV2Service {
           }
         : null,
       evidenceContext: {
-        evidenceId: evidenceRec.evidenceId || payload.evidence.evidenceId,
-        evidenceVersion: evidenceRec.version || payload.evidence.evidenceVersion,
+        evidenceId: evidenceRec.evidenceId || payloadAny.evidence?.evidenceId || '',
+        evidenceVersion: evidenceRec.version || payloadAny.evidence?.evidenceVersion || '1.0.0',
         evidenceType: evidenceRec.evidenceType || 'QURAN',
         canonicalReference: citation.reference.full,
         originalText: citation.content.originalText,
@@ -88,8 +89,8 @@ export class AIEvidenceContextV2Service {
           },
         ],
         sourceMetadata: evidenceRec.sourceProvenance || {},
-        supports: (payload.evidence as any).supports || EvidenceSupportsCategory.DECISION,
-        evidenceLinkId: (payload.evidence as any).resultEvidenceLinkId,
+        supports: payloadAny.evidence?.supports || EvidenceSupportsCategory.DECISION,
+        evidenceLinkId: payloadAny.evidence?.resultEvidenceLinkId,
       },
       explanationContext: hydratedContext.explanation
         ? {

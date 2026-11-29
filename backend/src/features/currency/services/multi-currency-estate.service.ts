@@ -43,6 +43,7 @@ export class MultiCurrencyEstateService {
             targetCurrencyCode: targetCode,
             valuationDate: input.valuationDate || new Date().toISOString().split('T')[0],
             conversionPurpose: 'ESTATE_CONSOLIDATION',
+            requestedAt: new Date().toISOString(),
           });
 
           itemConversions.push({

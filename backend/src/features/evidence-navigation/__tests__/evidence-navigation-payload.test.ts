@@ -1,10 +1,10 @@
 import {
   ALL_EVIDENCE_NAVIGATION_ACTIONS,
   ALL_EVIDENCE_NAVIGATION_ORIGIN_TYPES,
-  EvidenceNavigationBuilderService,
-  EvidenceNavigationValidationService,
   EvidenceSupportsCategory,
-} from '../../../../../packages/shared/src';
+} from '@mizan/shared';
+import { EvidenceNavigationBuilderService } from '../services/evidence-navigation-builder.service';
+import { EvidenceNavigationValidationService } from '../services/evidence-navigation-validation.service';
 
 describe('Evidence Navigation Payload Contracts (Phase 15)', () => {
   it('should verify all 14 permanent navigation actions are registered', () => {

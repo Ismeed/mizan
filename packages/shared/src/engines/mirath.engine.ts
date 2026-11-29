@@ -219,18 +219,17 @@ function computeFardShares(
   }
 
   // ── Paternal Grandmother ─────────────────────────────────────────────────────
-  if (h.paternalGrandmothers > 0 && !blocked.paternalGrandmothers) {
-    entries.push({ key: 'paternalGrandmothers', frac: { n: 1, d: 6 }, label: 'Paternal Grandmother', reference: 'Hadith (Ibn Majah)' });
-  }
-
-  // ── Maternal Grandmother ─────────────────────────────────────────────────────
-  if (h.maternalGrandmothers > 0 && !blocked.maternalGrandmothers) {
-    // When both grandmothers are present they SHARE 1/6 (Hanafi)
-    if (h.paternalGrandmothers > 0 && !blocked.paternalGrandmothers) {
-      // Already counted above; don't add a second 1/6 if sharing
-      // Actually in Hanafi both share the same 1/6 total if both present
-      // We handle this by overwriting: if both present, each gets 1/12
-    } else {
+  const patGmEligible = h.paternalGrandmothers > 0 && !blocked.paternalGrandmothers;
+  const matGmEligible = h.maternalGrandmothers > 0 && !blocked.maternalGrandmothers;
+  if (patGmEligible && matGmEligible) {
+    // When both grandmothers are present they share 1/6 equally (1/12 each)
+    entries.push({ key: 'paternalGrandmothers', frac: { n: 1, d: 12 }, label: 'Paternal Grandmother (shared 1/6)', reference: 'Hadith (Ibn Majah)' });
+    entries.push({ key: 'maternalGrandmothers', frac: { n: 1, d: 12 }, label: 'Maternal Grandmother (shared 1/6)', reference: 'Hadith (Ibn Majah)' });
+  } else {
+    if (patGmEligible) {
+      entries.push({ key: 'paternalGrandmothers', frac: { n: 1, d: 6 }, label: 'Paternal Grandmother', reference: 'Hadith (Ibn Majah)' });
+    }
+    if (matGmEligible) {
       entries.push({ key: 'maternalGrandmothers', frac: { n: 1, d: 6 }, label: 'Maternal Grandmother', reference: 'Hadith (Ibn Majah)' });
     }
   }
@@ -312,14 +311,14 @@ function applyRadd(entries: FardEntry[], h: HeirsInput, madhhab: Madhhab): FardE
   }
 
   const spouseKeys: (keyof HeirsInput)[] = ['husband', 'wives'];
-  let raddRecipients = entries.filter(e => !spouseKeys.includes(e.key));
-  
-  if (rules.raddIncludesSpouse) {
-    // Maliki: spouses can get Radd
-    raddRecipients = [...entries];
-  }
+  const includeSpouse = Boolean(rules.raddIncludesSpouse);
+  const raddRecipients = includeSpouse
+    ? [...entries]
+    : entries.filter(e => !spouseKeys.includes(e.key));
 
-  const spouseEntries  = entries.filter(e =>  spouseKeys.includes(e.key));
+  const excludedEntries = includeSpouse
+    ? []
+    : entries.filter(e => spouseKeys.includes(e.key));
 
   if (raddRecipients.length === 0) {
     // Only spouses — in Hanafi no Radd to spouse; estate goes to Bayt al-Mal
@@ -330,20 +329,17 @@ function applyRadd(entries: FardEntry[], h: HeirsInput, madhhab: Madhhab): FardE
   let recipientSum: Frac = ZERO;
   for (const e of raddRecipients) recipientSum = addFrac(recipientSum, e.frac);
 
-  // Sum of spouse shares
-  let spouseSum: Frac = ZERO;
-  for (const e of spouseEntries) spouseSum = addFrac(spouseSum, e.frac);
+  // Sum of non-Radd shares (spouses when excluded)
+  let excludedSum: Frac = ZERO;
+  for (const e of excludedEntries) excludedSum = addFrac(excludedSum, e.frac);
 
-  // Remainder available for Radd = 1 - spouseSum
-  const remainder: Frac = reduceFrac({ n: spouseSum.d - spouseSum.n, d: spouseSum.d });
+  // Remainder available for Radd = 1 - excludedSum
+  const remainder: Frac = reduceFrac({ n: excludedSum.d - excludedSum.n, d: excludedSum.d });
 
   // Scale each Radd recipient proportionally
   // New share_i = (original_i / recipientSum) * remainder
   return entries.map(e => {
-    if (spouseKeys.includes(e.key)) return e;
-    // new_frac = e.frac / recipientSum * remainder
-    // = (e.frac.n / e.frac.d) / (recipientSum.n / recipientSum.d) * (remainder.n / remainder.d)
-    // = e.frac.n * recipientSum.d * remainder.n / (e.frac.d * recipientSum.n * remainder.d)
+    if (!includeSpouse && spouseKeys.includes(e.key)) return e;
     const newN = e.frac.n * recipientSum.d * remainder.n;
     const newD = e.frac.d * recipientSum.n * remainder.d;
     return { ...e, frac: reduceFrac({ n: newN, d: newD }) };
@@ -444,7 +440,11 @@ export function calculateMirath(input: MirathInput): MirathResult {
   let residue = netEstate - fardPaid;
   if (residue < 0) residue = 0;
 
+  const handledKeys = new Set<keyof HeirsInput>();
+
   for (const key of allKeys) {
+    if (handledKeys.has(key)) continue;
+
     const count = h[key];
     if (count === 0) continue; // Skip heirs that are 0
 
@@ -478,9 +478,32 @@ export function calculateMirath(input: MirathInput): MirathResult {
 
     if (fardEntry && !daughtersAsAsabah) {
       // This heir has a Fard share
-      const shareOfEstate = fracToDecimal(fardEntry.frac);
-      const totalAmount   = netEstate * shareOfEstate;
-      const perPerson     = totalAmount / count;
+      const fardShareOfEstate = fracToDecimal(fardEntry.frac);
+      const fardAmount        = netEstate * fardShareOfEstate;
+
+      // Father / Paternal Grandfather with daughters only (no sons) receive Fard (1/6) PLUS residue (Asabah)
+      if ((key === 'father' || key === 'paternalGrandfathers') && isAsabah && h.daughters > 0 && h.sons === 0 && residue > 1e-9) {
+        const totalAmount   = fardAmount + residue;
+        const shareOfEstate = netEstate > 0 ? totalAmount / netEstate : 0;
+        const perPerson     = totalAmount / count;
+        shares.push({
+          key,
+          label: fardEntry.label,
+          count,
+          shareType: 'FARD',
+          fractionLabel: `${fracToLabel(fardEntry.frac)} + Residue`,
+          fractionNumerator: fardEntry.frac.n,
+          fractionDenominator: fardEntry.frac.d,
+          shareOfEstate,
+          totalAmount,
+          perPersonAmount: perPerson,
+          isBlocked: false,
+          reference: fardEntry.reference,
+        });
+        continue;
+      }
+
+      const perPerson = fardAmount / count;
       shares.push({
         key,
         label: fardEntry.label,
@@ -489,15 +512,16 @@ export function calculateMirath(input: MirathInput): MirathResult {
         fractionLabel: fracToLabel(fardEntry.frac),
         fractionNumerator: fardEntry.frac.n,
         fractionDenominator: fardEntry.frac.d,
-        shareOfEstate,
-        totalAmount,
+        shareOfEstate: fardShareOfEstate,
+        totalAmount: fardAmount,
         perPersonAmount: perPerson,
         isBlocked: false,
         reference: fardEntry.reference,
       });
-    } else if (isAsabah || daughtersAsAsabah) {
+    } else if (isAsabah) {
       // Asabah distribution (residue)
       let asabahAmount = residue;
+      const residueRatio = netEstate > 0 ? residue / netEstate : 0;
 
       if (key === 'sons') {
         // Sons alone take all residue; daughters join 2:1
@@ -515,7 +539,7 @@ export function calculateMirath(input: MirathInput): MirathResult {
             fractionLabel: 'Residue (2 parts)',
             fractionNumerator: h.sons * 2,
             fractionDenominator: totalUnits,
-            shareOfEstate: (h.sons * 2) / totalUnits * (residue / netEstate),
+            shareOfEstate: ((h.sons * 2) / totalUnits) * residueRatio,
             totalAmount: sonTotal,
             perPersonAmount: sonPer,
             isBlocked: false,
@@ -532,12 +556,13 @@ export function calculateMirath(input: MirathInput): MirathResult {
             fractionLabel: 'Residue (1 part)',
             fractionNumerator: h.daughters,
             fractionDenominator: totalUnits,
-            shareOfEstate: h.daughters / totalUnits * (residue / netEstate),
+            shareOfEstate: (h.daughters / totalUnits) * residueRatio,
             totalAmount: daughterTotal,
             perPersonAmount: daughterPer,
             isBlocked: false,
             reference: 'Quran 4:11',
           });
+          handledKeys.add('daughters');
           continue; // sons & daughters handled together; skip default push
         } else {
           asabahAmount = residue;
@@ -557,7 +582,7 @@ export function calculateMirath(input: MirathInput): MirathResult {
             fractionLabel: 'Residue (2 parts)',
             fractionNumerator: h.fullBrothers * 2,
             fractionDenominator: totalUnits,
-            shareOfEstate: (h.fullBrothers * 2) / totalUnits * (residue / netEstate),
+            shareOfEstate: ((h.fullBrothers * 2) / totalUnits) * residueRatio,
             totalAmount: bTotal,
             perPersonAmount: bTotal / h.fullBrothers,
             isBlocked: false,
@@ -571,34 +596,53 @@ export function calculateMirath(input: MirathInput): MirathResult {
             fractionLabel: 'Residue (1 part)',
             fractionNumerator: h.fullSisters,
             fractionDenominator: totalUnits,
-            shareOfEstate: h.fullSisters / totalUnits * (residue / netEstate),
+            shareOfEstate: (h.fullSisters / totalUnits) * residueRatio,
             totalAmount: sTotal,
             perPersonAmount: sTotal / h.fullSisters,
             isBlocked: false,
             reference: 'Quran 4:176',
           });
+          handledKeys.add('fullSisters');
           continue;
         }
-      }
-
-      // Father / Grandfather who also have a Fard share + residue
-      if ((key === 'father' || key === 'paternalGrandfathers') && h.daughters > 0 && h.sons === 0) {
-        // Father already added as Fard (1/6). Now add his residue on top.
-        shares.push({
-          key,
-          label: heirLabel(key, count) + ' (residue)',
-          count,
-          shareType: 'ASABAH',
-          fractionLabel: 'Residue',
-          fractionNumerator: 1,
-          fractionDenominator: 1,
-          shareOfEstate: residue / netEstate,
-          totalAmount: residue,
-          perPersonAmount: residue / count,
-          isBlocked: false,
-          reference: 'Quran 4:11',
-        });
-        continue;
+      } else if (key === 'paternalHalfBrothers') {
+        // Paternal half-brothers + paternal half-sisters: 2:1
+        if (h.paternalHalfSisters > 0 && !blocked.paternalHalfSisters) {
+          const totalUnits = h.paternalHalfBrothers * 2 + h.paternalHalfSisters;
+          const unitValue  = residue / totalUnits;
+          const bTotal     = h.paternalHalfBrothers * 2 * unitValue;
+          const sTotal     = h.paternalHalfSisters * unitValue;
+          shares.push({
+            key: 'paternalHalfBrothers',
+            label: heirLabel('paternalHalfBrothers', h.paternalHalfBrothers),
+            count: h.paternalHalfBrothers,
+            shareType: 'ASABAH',
+            fractionLabel: 'Residue (2 parts)',
+            fractionNumerator: h.paternalHalfBrothers * 2,
+            fractionDenominator: totalUnits,
+            shareOfEstate: ((h.paternalHalfBrothers * 2) / totalUnits) * residueRatio,
+            totalAmount: bTotal,
+            perPersonAmount: bTotal / h.paternalHalfBrothers,
+            isBlocked: false,
+            reference: 'Quran 4:176',
+          });
+          shares.push({
+            key: 'paternalHalfSisters',
+            label: heirLabel('paternalHalfSisters', h.paternalHalfSisters),
+            count: h.paternalHalfSisters,
+            shareType: 'ASABAH',
+            fractionLabel: 'Residue (1 part)',
+            fractionNumerator: h.paternalHalfSisters,
+            fractionDenominator: totalUnits,
+            shareOfEstate: (h.paternalHalfSisters / totalUnits) * residueRatio,
+            totalAmount: sTotal,
+            perPersonAmount: sTotal / h.paternalHalfSisters,
+            isBlocked: false,
+            reference: 'Quran 4:176',
+          });
+          handledKeys.add('paternalHalfSisters');
+          continue;
+        }
       }
 
       // Generic Asabah entry
@@ -611,7 +655,7 @@ export function calculateMirath(input: MirathInput): MirathResult {
         fractionLabel: 'Residue',
         fractionNumerator: 1,
         fractionDenominator: 1,
-        shareOfEstate: asabahAmount / netEstate,
+        shareOfEstate: netEstate > 0 ? asabahAmount / netEstate : 0,
         totalAmount: asabahAmount,
         perPersonAmount: perPerson,
         isBlocked: false,
