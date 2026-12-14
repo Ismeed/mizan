@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { MizanIcon } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing, borderRadius } from '../../constants/spacing';
@@ -13,13 +13,13 @@ interface SourceCitationProps {
 
 export const SourceCitation: React.FC<SourceCitationProps> = ({ source, reference, onPress }) => {
   return (
-    <TouchableOpacity 
-      activeOpacity={onPress ? 0.7 : 1} 
-      onPress={onPress} 
+    <TouchableOpacity
+      activeOpacity={onPress ? 0.75 : 1}
+      onPress={onPress}
       style={styles.container}
       disabled={!onPress}
     >
-      <Ionicons name="book" size={12} color={colors.secondary} style={styles.icon} />
+      <MizanIcon name="scripture" size={13} color={colors.goldText} accentColor={colors.secondary} />
       <Text style={styles.text}>
         {source}: <Text style={styles.reference}>{reference}</Text>
       </Text>
@@ -31,26 +31,25 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(201, 168, 76, 0.1)',
+    gap: 6,
+    backgroundColor: colors.goldTint,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: borderRadius.sm,
     alignSelf: 'flex-start',
-    marginTop: spacing.xs,
+    marginTop: 4,
+    marginBottom: 4,
     marginLeft: 40,
     borderWidth: 1,
-    borderColor: 'rgba(201, 168, 76, 0.3)',
-  },
-  icon: {
-    marginRight: 4,
+    borderColor: colors.borderGold,
   },
   text: {
     fontFamily: typography.body,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textSecondary,
   },
   reference: {
     fontFamily: typography.bodySemiBold,
-    color: colors.secondaryLight,
+    color: colors.goldText,
   },
 });

@@ -4,31 +4,30 @@ import {
   TextInput, FlatList, TouchableWithoutFeedback,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Header } from '../../src/components/layout/Header';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
 import { Divider } from '../../src/components/ui/Divider';
+import { MizanIcon, MizanIconName } from '../../src/components/ui/MizanIcon';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
 import { useAuth } from '../../src/hooks/useAuth';
 import { useSettingsStore, MadhhabCode, CurrencyCode, LanguageCode } from '../../src/stores/settings.store';
 import { MadhhabProvider } from '../../src/providers/madhhab.provider';
-import { SUPPORTED_CURRENCIES, getCurrencyInfo, getCurrencySymbol } from '../../src/utils/currency.utils';
+import { SUPPORTED_CURRENCIES, getCurrencyInfo } from '../../src/utils/currency.utils';
 import { useTranslation } from '../../src/i18n/useTranslation';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { t, isRTL } = useTranslation();
-  const { 
-    theme, setTheme, 
-    language, setLanguage, 
+  const {
+    language, setLanguage,
     madhhab, setMadhhab,
     currency, setCurrency,
-    hapticsEnabled, toggleHaptics 
+    hapticsEnabled, toggleHaptics,
   } = useSettingsStore();
 
   const [languageModalVisible, setLanguageModalVisible] = useState(false);
@@ -39,14 +38,11 @@ export default function ProfileScreen() {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
   const handleLogout = async () => {
     await logout();
-    // AuthGuard will redirect to /(auth) once status becomes UNAUTHENTICATED
     router.replace('/(auth)');
   };
 
@@ -78,55 +74,76 @@ export default function ProfileScreen() {
     { code: 'tr', label: 'Turkish', native: 'Türkçe', supported: false },
   ];
 
-  const filteredCurrencies = SUPPORTED_CURRENCIES.filter(c => 
-    c.name.toLowerCase().includes(currencySearch.toLowerCase()) ||
-    c.code.toLowerCase().includes(currencySearch.toLowerCase())
+  const filteredCurrencies = SUPPORTED_CURRENCIES.filter(
+    (c) =>
+      c.name.toLowerCase().includes(currencySearch.toLowerCase()) ||
+      c.code.toLowerCase().includes(currencySearch.toLowerCase())
   );
 
   const madhhabOptions: Array<{ code: MadhhabCode; label: string; isDefault?: boolean }> = [
-    { code: 'MALIKI',  label: 'Maliki', isDefault: true },
-    { code: 'HANAFI',  label: 'Hanafi' },
-    { code: 'SHAFII',  label: "Shafi'i" },
+    { code: 'MALIKI', label: 'Maliki', isDefault: true },
+    { code: 'HANAFI', label: 'Hanafi' },
+    { code: 'SHAFII', label: "Shafi'i" },
     { code: 'HANBALI', label: 'Hanbali' },
-    { code: 'JAFARI',  label: "Ja'fari" },
+    { code: 'JAFARI', label: "Ja'fari" },
   ];
 
   const activeCurrencyInfo = getCurrencyInfo(currency);
-  const activeMadhhabLabel = MadhhabProvider.getDisplayName(madhhab) + (madhhab.toUpperCase() === 'MALIKI' ? ' (Default)' : '');
+  const activeMadhhabLabel =
+    MadhhabProvider.getDisplayName(madhhab) + (madhhab.toUpperCase() === 'MALIKI' ? ' (Default)' : '');
 
   const getLanguageLabel = (code: string) => {
     switch (code) {
-      case 'ar': return 'العربية';
-      case 'ha': return 'Hausa';
-      case 'en': 
-      default: return 'English';
+      case 'ar':
+        return 'العربية';
+      case 'ha':
+        return 'Hausa';
+      case 'en':
+      default:
+        return 'English';
     }
   };
 
-  const SettingsRow = ({ icon, title, value, onPress, showToggle = false, toggleValue = false, onToggle }: any) => (
-    <TouchableOpacity 
-      style={styles.settingsRow} 
-      onPress={onPress} 
+  const SettingsRow = ({
+    icon,
+    title,
+    value,
+    onPress,
+    showToggle = false,
+    toggleValue = false,
+    onToggle,
+  }: {
+    icon: MizanIconName;
+    title: string;
+    value?: string;
+    onPress?: () => void;
+    showToggle?: boolean;
+    toggleValue?: boolean;
+    onToggle?: () => void;
+  }) => (
+    <TouchableOpacity
+      style={styles.settingsRow}
+      onPress={onPress}
       disabled={showToggle || !onPress}
-      activeOpacity={0.7}
+      activeOpacity={0.75}
     >
       <View style={styles.settingsRowLeft}>
         <View style={styles.settingsIcon}>
-          <Ionicons name={icon} size={20} color={colors.textSecondary} />
+          <MizanIcon name={icon} size={18} color={colors.primary} accentColor={colors.secondary} duotone />
         </View>
         <Text style={[styles.settingsTitle, { textAlign: isRTL ? 'right' : 'left' }]}>{title}</Text>
       </View>
       <View style={styles.settingsRowRight}>
         {value && <Text style={styles.settingsValue}>{value}</Text>}
         {showToggle ? (
-          <Switch 
-            value={toggleValue} 
+          <Switch
+            value={toggleValue}
             onValueChange={onToggle}
-            trackColor={{ false: colors.border, true: colors.primaryLight }}
-            thumbColor={colors.white}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={toggleValue ? colors.secondaryLight : colors.white}
           />
         ) : (
-          <Ionicons name={isRTL ? "chevron-back" : "chevron-forward"} size={16} color={colors.textMuted} />
+          <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
         )}
       </View>
     </TouchableOpacity>
@@ -135,39 +152,37 @@ export default function ProfileScreen() {
   return (
     <SafeScreen edges={['top', 'left', 'right']}>
       <Header title={t('profileTitle')} showBack={false} />
-      
-      {/* Success Toast Banner */}
+
       {toastMessage && (
         <View style={styles.toastBanner}>
-          <Ionicons name="checkmark-circle" size={20} color={colors.primaryDark} />
+          <MizanIcon name="check-circle" size={18} color={colors.white} accentColor={colors.secondaryLight} />
           <Text style={styles.toastText}>{toastMessage}</Text>
         </View>
       )}
 
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        
         <View style={styles.profileCard}>
-          <Avatar name={user?.name || 'User'} size={72} style={styles.avatar} />
+          <Avatar name={user?.name || 'User'} size={68} style={styles.avatar} />
           <View style={styles.profileInfo}>
             <Text style={styles.name}>{user?.name || 'User Name'}</Text>
             <Text style={styles.email}>{user?.email || 'user@example.com'}</Text>
-            {user?.isPremium && (
-              <Badge label="Premium User ⭐" variant="premium" style={styles.badge} />
-            )}
+            {user?.isPremium && <Badge label="Premium Member" variant="premium" style={styles.badge} />}
           </View>
-          <TouchableOpacity style={styles.editBtn}>
-            <Ionicons name="pencil" size={16} color={colors.white} />
+          <TouchableOpacity style={styles.editBtn} activeOpacity={0.75}>
+            <MizanIcon name="edit" size={16} color={colors.primary} />
           </TouchableOpacity>
         </View>
 
         {!user?.isPremium && (
-          <TouchableOpacity style={styles.premiumBanner}>
+          <TouchableOpacity style={styles.premiumBanner} activeOpacity={0.85}>
             <View style={styles.premiumContent}>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.premiumTitle}>{t('upgradePremium')}</Text>
                 <Text style={styles.premiumSubtitle}>{t('premiumSubtitle')}</Text>
               </View>
-              <Ionicons name="star" size={24} color={colors.secondary} />
+              <View style={styles.starBadge}>
+                <MizanIcon name="star" size={20} color={colors.goldText} accentColor={colors.secondary} />
+              </View>
             </View>
           </TouchableOpacity>
         )}
@@ -175,25 +190,25 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('preferences')}</Text>
           <View style={styles.card}>
-            <SettingsRow 
-              icon="globe-outline" 
-              title={t('language')} 
-              value={getLanguageLabel(language)} 
-              onPress={() => setLanguageModalVisible(true)} 
+            <SettingsRow
+              icon="globe"
+              title={t('language')}
+              value={getLanguageLabel(language)}
+              onPress={() => setLanguageModalVisible(true)}
             />
             <Divider style={styles.divider} />
-            <SettingsRow 
-              icon="book-outline" 
-              title={t('madhhabPreference')} 
-              value={activeMadhhabLabel} 
-              onPress={() => setMadhhabModalVisible(true)} 
+            <SettingsRow
+              icon="madhhab-book"
+              title={t('madhhabPreference')}
+              value={activeMadhhabLabel}
+              onPress={() => setMadhhabModalVisible(true)}
             />
             <Divider style={styles.divider} />
-            <SettingsRow 
-              icon="cash-outline" 
-              title={t('defaultCurrency')} 
-              value={`${activeCurrencyInfo.code} (${activeCurrencyInfo.symbol})`} 
-              onPress={() => setCurrencyModalVisible(true)} 
+            <SettingsRow
+              icon="currency"
+              title={t('defaultCurrency')}
+              value={`${activeCurrencyInfo.code} (${activeCurrencyInfo.symbol})`}
+              onPress={() => setCurrencyModalVisible(true)}
             />
           </View>
         </View>
@@ -201,47 +216,38 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('appSettings')}</Text>
           <View style={styles.card}>
-            <SettingsRow icon="moon-outline" title={t('darkMode')} value="On" onPress={() => {}} />
+            <SettingsRow icon="moon" title="Theme Edition" value="White & Emerald" />
             <Divider style={styles.divider} />
-            <SettingsRow 
-              icon="hardware-chip-outline" 
-              title={t('haptics')} 
-              showToggle 
-              toggleValue={hapticsEnabled} 
-              onToggle={toggleHaptics} 
+            <SettingsRow
+              icon="sliders"
+              title={t('haptics')}
+              showToggle
+              toggleValue={hapticsEnabled}
+              onToggle={toggleHaptics}
             />
             <Divider style={styles.divider} />
-            <SettingsRow icon="finger-print-outline" title={t('biometrics')} value="Off" onPress={() => {}} />
+            <SettingsRow icon="shield" title={t('biometrics')} value="Off" />
           </View>
         </View>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('supportSection')}</Text>
           <View style={styles.card}>
-            <SettingsRow 
-              icon="help-circle-outline" 
-              title={t('helpSupport')} 
-              onPress={() => router.push('/help')} 
-            />
+            <SettingsRow icon="help" title={t('helpSupport')} onPress={() => router.push('/help')} />
             <Divider style={styles.divider} />
-            <SettingsRow 
-              icon="information-circle-outline" 
-              title={t('aboutMizan')} 
-              onPress={() => router.push('/help/about')} 
-            />
+            <SettingsRow icon="info" title={t('aboutMizan')} onPress={() => router.push('/help/about')} />
           </View>
         </View>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={20} color={colors.error} />
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+          <MizanIcon name="logout" size={19} color={colors.error} />
           <Text style={styles.logoutText}>{t('logout')}</Text>
         </TouchableOpacity>
-        
-        <Text style={styles.versionText}>Version 1.0.0 (Build 100)</Text>
 
+        <Text style={styles.versionText}>MIZAN v1.0.4 · White, Emerald &amp; Gold Edition</Text>
       </ScrollView>
 
-      {/* ── LANGUAGE SELECTION MODAL ────────────────────────────────────── */}
+      {/* ── LANGUAGE MODAL ── */}
       <Modal
         visible={languageModalVisible}
         transparent
@@ -258,25 +264,24 @@ export default function ProfileScreen() {
                     <Text style={styles.modalSubtitle}>Select your preferred application language</Text>
                   </View>
                   <TouchableOpacity onPress={() => setLanguageModalVisible(false)}>
-                    <Ionicons name="close" size={24} color={colors.textSecondary} />
+                    <MizanIcon name="close-circle" size={24} color={colors.textMuted} />
                   </TouchableOpacity>
                 </View>
 
                 <ScrollView style={styles.modalList}>
                   {languageOptions.map((opt) => {
                     const isSelected = language === opt.code;
-
                     return (
                       <TouchableOpacity
                         key={opt.code}
                         style={[
                           styles.modalItem,
                           isSelected && styles.modalItemSelected,
-                          !opt.supported && styles.modalItemDisabled
+                          !opt.supported && styles.modalItemDisabled,
                         ]}
                         onPress={() => opt.supported && handleSelectLanguage(opt.code)}
                         disabled={!opt.supported}
-                        activeOpacity={0.7}
+                        activeOpacity={0.75}
                       >
                         <View style={styles.modalItemContent}>
                           <View style={styles.modalItemTitleRow}>
@@ -292,7 +297,7 @@ export default function ProfileScreen() {
                         </View>
                         {isSelected && (
                           <View style={styles.checkCircle}>
-                            <Ionicons name="checkmark" size={16} color={colors.primaryDark} />
+                            <MizanIcon name="check" size={14} color={colors.white} />
                           </View>
                         )}
                       </TouchableOpacity>
@@ -305,7 +310,7 @@ export default function ProfileScreen() {
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* ── MADHHAB SELECTION MODAL ────────────────────────────────────── */}
+      {/* ── MADHHAB MODAL ── */}
       <Modal
         visible={madhhabModalVisible}
         transparent
@@ -322,7 +327,7 @@ export default function ProfileScreen() {
                     <Text style={styles.modalSubtitle}>School of Islamic Jurisprudence for Rule Engines</Text>
                   </View>
                   <TouchableOpacity onPress={() => setMadhhabModalVisible(false)}>
-                    <Ionicons name="close" size={24} color={colors.textSecondary} />
+                    <MizanIcon name="close-circle" size={24} color={colors.textMuted} />
                   </TouchableOpacity>
                 </View>
 
@@ -330,13 +335,12 @@ export default function ProfileScreen() {
                   {madhhabOptions.map((opt) => {
                     const isSelected = madhhab.toUpperCase() === opt.code;
                     const desc = MadhhabProvider.getDescription(opt.code);
-
                     return (
                       <TouchableOpacity
                         key={opt.code}
                         style={[styles.modalItem, isSelected && styles.modalItemSelected]}
                         onPress={() => handleSelectMadhhab(opt.code)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.75}
                       >
                         <View style={styles.modalItemContent}>
                           <View style={styles.modalItemTitleRow}>
@@ -353,7 +357,7 @@ export default function ProfileScreen() {
                         </View>
                         {isSelected && (
                           <View style={styles.checkCircle}>
-                            <Ionicons name="checkmark" size={16} color={colors.primaryDark} />
+                            <MizanIcon name="check" size={14} color={colors.white} />
                           </View>
                         )}
                       </TouchableOpacity>
@@ -366,7 +370,7 @@ export default function ProfileScreen() {
         </TouchableWithoutFeedback>
       </Modal>
 
-      {/* ── CURRENCY SELECTION MODAL ────────────────────────────────────── */}
+      {/* ── CURRENCY MODAL ── */}
       <Modal
         visible={currencyModalVisible}
         transparent
@@ -380,16 +384,15 @@ export default function ProfileScreen() {
                 <View style={styles.modalHeader}>
                   <View>
                     <Text style={styles.modalTitle}>Default Currency</Text>
-                    <Text style={styles.modalSubtitle}>Global monetary symbol & formatting preference</Text>
+                    <Text style={styles.modalSubtitle}>Global monetary symbol &amp; formatting preference</Text>
                   </View>
                   <TouchableOpacity onPress={() => setCurrencyModalVisible(false)}>
-                    <Ionicons name="close" size={24} color={colors.textSecondary} />
+                    <MizanIcon name="close-circle" size={24} color={colors.textMuted} />
                   </TouchableOpacity>
                 </View>
 
-                {/* Search Bar */}
                 <View style={styles.searchContainer}>
-                  <Ionicons name="search" size={18} color={colors.textMuted} style={{ marginRight: 8 }} />
+                  <MizanIcon name="search" size={18} color={colors.textMuted} />
                   <TextInput
                     style={styles.searchInput}
                     placeholder="Search currency code or name..."
@@ -399,7 +402,7 @@ export default function ProfileScreen() {
                   />
                   {currencySearch.length > 0 && (
                     <TouchableOpacity onPress={() => setCurrencySearch('')}>
-                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                      <MizanIcon name="close-circle" size={18} color={colors.textMuted} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -410,12 +413,11 @@ export default function ProfileScreen() {
                   style={styles.modalList}
                   renderItem={({ item }) => {
                     const isSelected = currency.toUpperCase() === item.code;
-
                     return (
                       <TouchableOpacity
                         style={[styles.modalItem, isSelected && styles.modalItemSelected]}
                         onPress={() => handleSelectCurrency(item.code)}
-                        activeOpacity={0.7}
+                        activeOpacity={0.75}
                       >
                         <View style={styles.currencyIconBox}>
                           <Text style={styles.currencySymbolText}>{item.symbol}</Text>
@@ -427,7 +429,7 @@ export default function ProfileScreen() {
                         </View>
                         {isSelected && (
                           <View style={styles.checkCircle}>
-                            <Ionicons name="checkmark" size={16} color={colors.primaryDark} />
+                            <MizanIcon name="check" size={14} color={colors.white} />
                           </View>
                         )}
                       </TouchableOpacity>
@@ -439,44 +441,45 @@ export default function ProfileScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
-
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
+    padding: spacing.lg,
+    paddingBottom: 110,
   },
   toastBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.secondary,
+    gap: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginHorizontal: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
     borderRadius: borderRadius.md,
-    marginBottom: spacing.sm,
-    gap: 10,
-    elevation: 5,
   },
   toastText: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 14,
-    color: colors.primaryDark,
-    flex: 1,
+    fontSize: 13,
+    color: colors.white,
   },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: spacing.lg,
-    position: 'relative',
+    marginBottom: spacing.md,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   avatar: {
     marginRight: spacing.md,
@@ -485,61 +488,70 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    fontFamily: typography.headingMedium,
+    fontFamily: typography.heading,
     fontSize: 20,
-    color: colors.white,
-    marginBottom: 4,
+    color: colors.textPrimary,
   },
   email: {
     fontFamily: typography.body,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textSecondary,
-    marginBottom: spacing.xs,
+    marginTop: 2,
   },
   badge: {
-    marginTop: 4,
+    marginTop: 6,
   },
   editBtn: {
-    position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   premiumBanner: {
-    backgroundColor: 'rgba(201, 168, 76, 0.1)',
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.goldTint,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.secondary,
+    borderColor: colors.borderGold,
     marginBottom: spacing.xl,
   },
   premiumContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
   },
   premiumTitle: {
-    fontFamily: typography.bodySemiBold,
+    fontFamily: typography.headingMedium,
     fontSize: 16,
-    color: colors.secondaryLight,
-    marginBottom: 4,
+    color: colors.textPrimary,
+    marginBottom: 2,
   },
   premiumSubtitle: {
     fontFamily: typography.body,
-    fontSize: 12,
-    color: colors.secondary,
+    fontSize: 12.5,
+    color: colors.goldText,
+  },
+  starBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   section: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontFamily: typography.bodySemiBold,
-    fontSize: 14,
+    fontFamily: typography.bodyBold,
+    fontSize: 12,
     color: colors.textMuted,
     marginBottom: spacing.sm,
     textTransform: 'uppercase',
@@ -556,36 +568,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
     padding: spacing.md,
   },
   settingsRowLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
   settingsIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: colors.surfaceElevated,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.emeraldTint,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.sm,
   },
   settingsTitle: {
-    fontFamily: typography.body,
-    fontSize: 16,
-    color: colors.white,
+    flexShrink: 1,
+    fontFamily: typography.bodyMedium,
+    fontSize: 15,
+    color: colors.textPrimary,
   },
   settingsRowRight: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
   settingsValue: {
-    fontFamily: typography.body,
-    fontSize: 14,
-    color: colors.secondary,
-    marginRight: spacing.xs,
-    fontWeight: '600',
+    fontFamily: typography.bodySemiBold,
+    fontSize: 13.5,
+    color: colors.goldText,
   },
   divider: {
     marginVertical: 0,
@@ -595,18 +610,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(229, 62, 62, 0.1)',
+    backgroundColor: colors.errorTint,
     padding: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(229, 62, 62, 0.3)',
+    borderColor: 'rgba(200, 35, 51, 0.25)',
     marginBottom: spacing.lg,
+    gap: 8,
   },
   logoutText: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.error,
-    marginLeft: spacing.sm,
   },
   versionText: {
     fontFamily: typography.body,
@@ -615,10 +630,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  /* ── Modal Styles ────────────────────────────────────────── */
+  /* ── Modals ── */
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   modalContainer: {
@@ -637,13 +652,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   modalTitle: {
-    fontFamily: typography.headingMedium,
+    fontFamily: typography.heading,
     fontSize: 20,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   modalSubtitle: {
     fontFamily: typography.body,
-    fontSize: 12,
+    fontSize: 12.5,
     color: colors.textSecondary,
     marginTop: 2,
   },
@@ -654,16 +669,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceElevated,
+    padding: 15,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.background,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: colors.border,
   },
   modalItemSelected: {
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(201, 168, 76, 0.12)',
+    borderColor: colors.primary,
+    backgroundColor: colors.emeraldTint,
   },
   modalItemDisabled: {
     opacity: 0.5,
@@ -678,33 +693,35 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalItemTitle: {
-    fontFamily: typography.bodyBold,
-    fontSize: 16,
-    color: colors.white,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
   },
   modalItemTitleSelected: {
-    color: colors.secondary,
+    color: colors.primary,
   },
   modalItemDesc: {
     fontFamily: typography.body,
     fontSize: 12,
-    color: colors.textMuted,
+    color: colors.textSecondary,
     marginTop: 4,
     lineHeight: 17,
   },
   defaultBadge: {
-    backgroundColor: colors.secondary + '22',
-    paddingHorizontal: 6,
+    backgroundColor: colors.goldTint,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
   },
   defaultBadgeText: {
-    color: colors.secondary,
+    color: colors.goldText,
     fontSize: 10,
-    fontWeight: '800',
+    fontFamily: typography.bodyBold,
   },
   comingSoonBadge: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -714,21 +731,22 @@ const styles = StyleSheet.create({
   comingSoonBadgeText: {
     color: colors.textMuted,
     fontSize: 9,
-    fontWeight: '700',
+    fontFamily: typography.bodyBold,
   },
   checkCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    gap: 8,
+    backgroundColor: colors.background,
+    borderRadius: borderRadius.full,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1,
@@ -737,21 +755,23 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: colors.white,
+    color: colors.textPrimary,
     fontFamily: typography.body,
     fontSize: 14,
   },
   currencyIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.secondary + '22',
+    borderRadius: 12,
+    backgroundColor: colors.goldTint,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
   },
   currencySymbolText: {
-    color: colors.secondary,
-    fontSize: 18,
-    fontWeight: 'bold',
+    color: colors.goldText,
+    fontSize: 16,
+    fontFamily: typography.bodyBold,
   },
 });

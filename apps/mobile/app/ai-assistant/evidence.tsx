@@ -5,18 +5,19 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
-  StatusBar,
   TextInput,
   ActivityIndicator,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-
+import { useLocalSearchParams } from 'expo-router';
+import { SafeScreen } from '../../src/components/layout/SafeScreen';
+import { Header } from '../../src/components/layout/Header';
+import { MizanIcon } from '../../src/components/ui/MizanIcon';
+import { colors } from '../../src/constants/colors';
+import { typography } from '../../src/constants/typography';
+import { spacing, borderRadius } from '../../src/constants/spacing';
 import { aiService } from '../../src/services/ai.service';
 
 export default function AIEvidenceScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams();
 
   const evidenceId = (params.evidenceId as string) || 'ZAKAT-AT-TAWBAH-103';
@@ -53,10 +54,7 @@ export default function AIEvidenceScreen() {
     try {
       const contextualPrompt = `Regarding ${canonicalRef} (${ruleId}, ${madhhab} madhhab): ${userMsg}`;
       const res = await aiService.sendMessage(contextualPrompt, []);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: res.content },
-      ]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: res.content }]);
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -71,32 +69,26 @@ export default function AIEvidenceScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#062C22" />
-
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#D4AF37" />
-        </TouchableOpacity>
-        <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>AI Evidence &amp; Citation</Text>
-
-        </View>
-        <View style={styles.madhhabBadge}>
-          <Text style={styles.madhhabBadgeText}>{madhhab}</Text>
-        </View>
-      </View>
+    <SafeScreen edges={['top', 'bottom', 'left', 'right']}>
+      <Header
+        title="AI Evidence"
+        rightElement={
+          <View style={styles.madhhabBadge}>
+            <Text style={styles.madhhabBadgeText}>{madhhab}</Text>
+          </View>
+        }
+      />
 
       <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollContainer}>
-        {/* Evidence Card */}
+        {/* Pure White Evidence Card */}
         <View style={styles.evidenceCard}>
           <View style={styles.cardHeader}>
             <View style={styles.typeBadge}>
-              <Ionicons
-                name={evidenceType === 'QURAN' ? 'book-outline' : 'ribbon-outline'}
-                size={16}
-                color="#D4AF37"
+              <MizanIcon
+                name={evidenceType === 'QURAN' ? 'quran' : 'hadith'}
+                size={14}
+                color={colors.goldText}
+                accentColor={colors.secondary}
               />
               <Text style={styles.typeBadgeText}>{evidenceType}</Text>
             </View>
@@ -105,26 +97,23 @@ export default function AIEvidenceScreen() {
 
           <Text style={styles.canonicalRef}>{canonicalRef}</Text>
 
-          {/* Arabic Text Display */}
           <View style={styles.arabicBox}>
             <Text style={styles.arabicText}>{arabicText}</Text>
           </View>
 
-          {/* Approved Translation */}
           <View style={styles.translationBox}>
-            <Text style={styles.translationLabel}>Approved Reference Text:</Text>
+            <Text style={styles.translationLabel}>Approved Reference Text</Text>
             <Text style={styles.translationText}>{translationText}</Text>
           </View>
 
-          {/* Applied Rule Context */}
           <View style={styles.ruleContextBox}>
-            <Text style={styles.ruleContextLabel}>Linked Calculation Decision:</Text>
+            <Text style={styles.ruleContextLabel}>Linked Calculation Decision</Text>
             <Text style={styles.ruleContextValue}>Rule: {ruleId}</Text>
             <Text style={styles.ruleContextDesc}>{explanationText}</Text>
           </View>
         </View>
 
-        {/* Chat Stream */}
+        {/* Scholar-Guided QA */}
         <View style={styles.chatSection}>
           <Text style={styles.chatSectionTitle}>Scholar-Guided QA</Text>
           {messages.map((m, idx) => (
@@ -135,90 +124,69 @@ export default function AIEvidenceScreen() {
                 m.role === 'user' ? styles.userBubble : styles.assistantBubble,
               ]}
             >
-              <Text style={styles.messageText}>{m.content}</Text>
+              <Text style={[styles.messageText, m.role === 'user' && styles.userMessageText]}>
+                {m.content}
+              </Text>
             </View>
           ))}
           {loading && (
             <View style={[styles.messageBubble, styles.assistantBubble]}>
-              <ActivityIndicator color="#D4AF37" size="small" />
+              <ActivityIndicator color={colors.primary} size="small" />
             </View>
           )}
         </View>
       </ScrollView>
 
-      {/* Input Bar */}
+      {/* Clean White Composer Bar */}
       <View style={styles.inputBar}>
         <TextInput
           style={styles.textInput}
           placeholder="Ask about this evidence..."
-          placeholderTextColor="#8F9E99"
+          placeholderTextColor={colors.textMuted}
           value={question}
           onChangeText={setQuestion}
         />
-        <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
-          <Ionicons name="send" size={20} color="#062C22" />
+        <TouchableOpacity style={styles.sendButton} onPress={handleSend} activeOpacity={0.85}>
+          <MizanIcon name="send" size={18} color={colors.white} accentColor={colors.secondaryLight} />
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#041E17',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212, 175, 55, 0.2)',
-    backgroundColor: '#062C22',
-  },
-  backButton: {
-    padding: 6,
-  },
-  headerTitleContainer: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#F4F6F5',
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#D4AF37',
-  },
   madhhabBadge: {
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
-    borderColor: '#D4AF37',
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 10,
+    backgroundColor: colors.emeraldTint,
+    paddingHorizontal: 8,
     paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   madhhabBadgeText: {
-    color: '#D4AF37',
-    fontSize: 12,
-    fontWeight: '700',
+    color: colors.primary,
+    fontFamily: typography.bodyBold,
+    fontSize: 10,
   },
   scrollContent: {
     flex: 1,
   },
   scrollContainer: {
-    padding: 16,
+    padding: spacing.md,
+    paddingBottom: 32,
   },
   evidenceCard: {
-    backgroundColor: '#0A3A2F',
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
     borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.3)',
-    marginBottom: 20,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -229,135 +197,151 @@ const styles = StyleSheet.create({
   typeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(212, 175, 55, 0.2)',
-    paddingHorizontal: 8,
+    gap: 6,
+    backgroundColor: colors.goldTint,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 4,
-    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
   },
   typeBadgeText: {
-    color: '#D4AF37',
+    color: colors.goldText,
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: typography.bodyBold,
+    letterSpacing: 0.5,
   },
   evidenceIdText: {
-    color: '#8F9E99',
-    fontSize: 11,
-    fontFamily: 'Platform',
+    color: colors.textMuted,
+    fontSize: 10.5,
+    fontFamily: typography.mono,
   },
   canonicalRef: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#F4F6F5',
-    marginBottom: 12,
+    color: colors.textPrimary,
+    fontSize: 20,
+    fontFamily: typography.heading,
+    marginBottom: spacing.md,
   },
   arabicBox: {
-    backgroundColor: '#04221B',
-    borderRadius: 8,
-    padding: 14,
-    marginBottom: 12,
-    borderRightWidth: 3,
-    borderRightColor: '#D4AF37',
+    backgroundColor: colors.cream,
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
+    marginBottom: spacing.md,
+    borderRightWidth: 3.5,
+    borderRightColor: colors.secondary,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
   },
   arabicText: {
+    color: colors.textPrimary,
     fontSize: 22,
-    color: '#F4F6F5',
     textAlign: 'right',
-    lineHeight: 36,
+    lineHeight: 38,
   },
   translationBox: {
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   translationLabel: {
-    fontSize: 11,
-    color: '#D4AF37',
-    fontWeight: '600',
+    color: colors.goldText,
+    fontSize: 11.5,
+    fontFamily: typography.bodyBold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
     marginBottom: 4,
   },
   translationText: {
-    fontSize: 14,
-    color: '#E0E6E4',
+    color: colors.textSecondary,
+    fontSize: 14.5,
+    lineHeight: 22,
     fontStyle: 'italic',
-    lineHeight: 20,
   },
   ruleContextBox: {
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    borderRadius: 6,
-    padding: 10,
-    marginTop: 4,
+    backgroundColor: colors.surfaceElevated,
+    padding: 14,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   ruleContextLabel: {
+    color: colors.textMuted,
     fontSize: 11,
-    color: '#8F9E99',
-    fontWeight: '600',
+    fontFamily: typography.bodySemiBold,
+    marginBottom: 2,
   },
   ruleContextValue: {
-    fontSize: 13,
-    color: '#D4AF37',
-    fontWeight: '700',
-    marginTop: 2,
+    color: colors.primary,
+    fontSize: 13.5,
+    fontFamily: typography.bodyBold,
+    marginBottom: 4,
   },
   ruleContextDesc: {
-    fontSize: 12,
-    color: '#B0C2BC',
-    marginTop: 2,
+    color: colors.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
   },
   chatSection: {
-    marginTop: 8,
+    marginTop: 4,
   },
   chatSectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#D4AF37',
+    color: colors.textPrimary,
+    fontSize: 16,
+    fontFamily: typography.headingMedium,
     marginBottom: 12,
   },
   messageBubble: {
-    borderRadius: 10,
-    padding: 12,
+    padding: 14,
+    borderRadius: borderRadius.lg,
     marginBottom: 10,
-    maxWidth: '85%',
+    maxWidth: '88%',
   },
   userBubble: {
+    backgroundColor: colors.primary,
     alignSelf: 'flex-end',
-    backgroundColor: '#D4AF37',
+    borderBottomRightRadius: 4,
   },
   assistantBubble: {
+    backgroundColor: colors.surface,
     alignSelf: 'flex-start',
-    backgroundColor: '#0E483B',
+    borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.2)',
+    borderColor: colors.border,
   },
   messageText: {
+    color: colors.textPrimary,
+    fontFamily: typography.body,
     fontSize: 14,
-    color: '#F4F6F5',
-    lineHeight: 20,
+    lineHeight: 21,
+  },
+  userMessageText: {
+    color: colors.white,
   },
   inputBar: {
     flexDirection: 'row',
     padding: 12,
-    backgroundColor: '#062C22',
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(212, 175, 55, 0.2)',
+    borderTopColor: colors.border,
     alignItems: 'center',
   },
   textInput: {
     flex: 1,
-    backgroundColor: '#041E17',
-    borderRadius: 20,
+    backgroundColor: colors.background,
+    color: colors.textPrimary,
+    borderRadius: borderRadius.full,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    color: '#F4F6F5',
+    fontFamily: typography.body,
     fontSize: 14,
     marginRight: 10,
     borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.3)',
+    borderColor: colors.border,
   },
   sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#D4AF37',
-    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
+    justifyContent: 'center',
   },
 });

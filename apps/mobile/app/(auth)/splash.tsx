@@ -96,17 +96,9 @@ export default function SplashScreen() {
     <Animated.View style={[styles.root, { opacity: screenOpacity }]}>
       {/* ── Background gradient (very dark emerald → rich green → darker) ── */}
       <LinearGradient
-        colors={['#071A10', '#0D2B1E', '#122A1C', '#0A2015']}
+        colors={['#FFFFFF', '#F7F9F7', '#F2F7F4', '#EAF3EE']}
         locations={[0, 0.35, 0.70, 1]}
         style={StyleSheet.absoluteFill}
-      />
-
-      {/* ── Subtle vignette overlay ── */}
-      <LinearGradient
-        colors={['rgba(0,0,0,0.55)', 'transparent', 'transparent', 'rgba(0,0,0,0.45)']}
-        locations={[0, 0.25, 0.75, 1]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
       />
 
       {/* ── Radial glow behind logo (centered, slightly above middle) ── */}
@@ -115,7 +107,7 @@ export default function SplashScreen() {
         style={[
           styles.radialGlow,
           {
-            opacity: Animated.multiply(glowOpacity, 0.28),
+            opacity: Animated.multiply(glowOpacity, 0.35),
             width: SCREEN_WIDTH * 1.1,
             height: SCREEN_WIDTH * 1.1,
             borderRadius: SCREEN_WIDTH * 0.55,
@@ -137,8 +129,8 @@ export default function SplashScreen() {
             width: p.size,
             height: p.size,
             borderRadius: p.size / 2,
-            backgroundColor: '#D4AF37',
-            opacity: p.opacity,
+            backgroundColor: '#C89B2B',
+            opacity: p.opacity * 0.65,
           }}
         />
       ))}
@@ -178,9 +170,8 @@ export default function SplashScreen() {
 
       {/* ── Mosque skyline at bottom ── */}
       <View style={styles.mosqueContainer} pointerEvents="none">
-        {/* Gradient mask: mosque fades upward into background */}
         <LinearGradient
-          colors={['#0A2015', 'transparent']}
+          colors={['#F7F9F7', 'transparent']}
           locations={[0, 0.45]}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
@@ -190,9 +181,8 @@ export default function SplashScreen() {
           style={styles.mosqueImage}
           resizeMode="cover"
         />
-        {/* Extra upward fade over mosque */}
         <LinearGradient
-          colors={['#071A10', 'transparent']}
+          colors={['#F2F7F4', 'transparent']}
           locations={[0, 0.5]}
           style={[StyleSheet.absoluteFill, { zIndex: 2 }]}
           pointerEvents="none"
@@ -205,79 +195,66 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#071A10',
+    backgroundColor: '#F7F9F7',
   },
 
-  // ── Radial glow ──────────────────────────────────────────────────────────────
   radialGlow: {
     position: 'absolute',
-    backgroundColor: '#1A5C38',
+    backgroundColor: '#EAF3EE',
   },
 
-  // ── Main content layout ────────────────────────────────────────────────────
   content: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    // Push content slightly above true center (logo above center like reference)
-    paddingBottom: SCREEN_HEIGHT * 0.20,
+    paddingBottom: SCREEN_HEIGHT * 0.16,
     paddingHorizontal: 24,
   },
 
-  // ── Logo ──────────────────────────────────────────────────────────────────
   logoWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    // Shadow (iOS)
-    shadowColor: '#D4AF37',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 30,
-    // Elevation (Android)
-    elevation: 12,
+    shadowColor: '#0F4C3A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 8,
   },
   logoGlow: {
     position: 'absolute',
-    backgroundColor: '#1A5C38',
-    opacity: 0.22,
+    backgroundColor: '#EAF3EE',
+    opacity: 0.7,
   },
 
-  // ── Text ──────────────────────────────────────────────────────────────────
   textBlock: {
     alignItems: 'center',
     marginTop: 20,
   },
   appName: {
-    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
-    fontSize: 42,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontFamily: Platform.select({ ios: 'PlayfairDisplay_700Bold', android: 'PlayfairDisplay_700Bold', default: 'Georgia, serif' }),
+    fontSize: 40,
+    fontWeight: '700',
+    color: '#0A2218',
     letterSpacing: 10,
     textAlign: 'center',
-    // Very subtle text shadow to add depth
-    textShadowColor: 'rgba(212,175,55,0.25)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 12,
   },
   tagline: {
-    fontFamily: Platform.select({ ios: 'System', android: 'sans-serif', default: 'sans-serif' }),
+    fontFamily: Platform.select({ ios: 'Inter_600SemiBold', android: 'Inter_600SemiBold', default: 'sans-serif' }),
     fontSize: 11,
-    fontWeight: '500',
-    color: '#D4AF37',
-    letterSpacing: 3.5,
+    fontWeight: '600',
+    color: '#8C670C',
+    letterSpacing: 3.2,
     textAlign: 'center',
     marginTop: 8,
-    opacity: 0.92,
   },
 
-  // ── Mosque ────────────────────────────────────────────────────────────────
   mosqueContainer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height: SCREEN_HEIGHT * 0.30,
+    height: SCREEN_HEIGHT * 0.28,
     overflow: 'hidden',
   },
   mosqueImage: {
@@ -287,7 +264,7 @@ const styles = StyleSheet.create({
     right: 0,
     width: '100%',
     height: '100%',
-    opacity: 0.15,
-    tintColor: '#1A5C38',
+    opacity: 0.08,
+    tintColor: '#0F4C3A',
   },
 });

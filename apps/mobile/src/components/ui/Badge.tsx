@@ -2,9 +2,9 @@ import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
-import { spacing, borderRadius } from '../../constants/spacing';
+import { borderRadius, spacing } from '../../constants/spacing';
 
-export type BadgeVariant = 'premium' | 'success' | 'warning' | 'error' | 'default';
+export type BadgeVariant = 'default' | 'premium' | 'success' | 'warning' | 'error';
 
 interface BadgeProps {
   label: string;
@@ -18,18 +18,18 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', style,
     switch (variant) {
       case 'premium':
         return {
-          container: { backgroundColor: colors.secondary },
-          text: { color: colors.primaryDark },
+          container: { backgroundColor: colors.goldTint, borderWidth: 1, borderColor: colors.borderGold },
+          text: { color: colors.goldText },
         };
       case 'success':
         return {
           container: { backgroundColor: colors.success },
-          text: { color: colors.primaryDark },
+          text: { color: colors.white },
         };
       case 'warning':
         return {
-          container: { backgroundColor: colors.warning },
-          text: { color: colors.primaryDark },
+          container: { backgroundColor: colors.warningTint, borderWidth: 1, borderColor: colors.borderGold },
+          text: { color: colors.warning },
         };
       case 'error':
         return {
@@ -39,17 +39,17 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', style,
       case 'default':
       default:
         return {
-          container: { backgroundColor: colors.border },
-          text: { color: colors.white },
+          container: { backgroundColor: colors.emeraldTint, borderWidth: 1, borderColor: colors.border },
+          text: { color: colors.primary },
         };
     }
   };
 
-  const variantStyles = getStyles();
+  const badgeStyles = getStyles();
 
   return (
-    <View style={[styles.container, variantStyles.container, style]}>
-      <Text style={[styles.text, variantStyles.text, textStyle]}>{label}</Text>
+    <View style={[styles.container, badgeStyles.container, style]}>
+      <Text style={[styles.text, badgeStyles.text, textStyle]}>{label}</Text>
     </View>
   );
 };
@@ -57,12 +57,14 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', style,
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: 3,
     borderRadius: borderRadius.full,
     alignSelf: 'flex-start',
   },
   text: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 12,
+    fontSize: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
 });

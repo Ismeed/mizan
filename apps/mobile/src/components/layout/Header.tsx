@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing } from '../../constants/spacing';
@@ -33,16 +33,16 @@ export const Header: React.FC<HeaderProps> = ({
     <View style={styles.container}>
       <View style={styles.left}>
         {showBack && (
-          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={colors.white} />
+          <TouchableOpacity onPress={handleBack} style={styles.backButton} activeOpacity={0.75}>
+            <MizanIcon name="arrow-left" size={20} color={colors.primary} />
           </TouchableOpacity>
         )}
       </View>
-      
+
       <View style={styles.center}>
         <Text style={styles.title} numberOfLines={1}>{title}</Text>
       </View>
-      
+
       <View style={styles.right}>
         {rightElement}
       </View>
@@ -55,29 +55,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 56,
+    height: 60,
     paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   left: {
-    flex: 1,
+    width: 48,
     alignItems: 'flex-start',
   },
   center: {
-    flex: 2,
+    flex: 1,
     alignItems: 'center',
   },
   right: {
-    flex: 1,
+    width: 48,
     alignItems: 'flex-end',
   },
   backButton: {
-    padding: spacing.xs,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   title: {
-    fontFamily: typography.headingMedium,
+    fontFamily: typography.heading,
     fontSize: 18,
-    color: colors.white,
+    color: colors.textPrimary,
+    letterSpacing: 0.2,
   },
 });

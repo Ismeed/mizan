@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing, borderRadius } from '../../constants/spacing';
@@ -20,13 +20,17 @@ export const RecentCalculation: React.FC<RecentCalculationProps> = ({
   amount,
   onPress,
 }) => {
-  const icon = type === 'inheritance' ? 'people' : 'cash';
-
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={styles.container}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={styles.container}>
       <View style={styles.leftContent}>
         <View style={styles.iconContainer}>
-          <Ionicons name={icon} size={20} color={colors.secondary} />
+          <MizanIcon
+            name={type === 'inheritance' ? 'heritage' : 'zakat-vault'}
+            size={20}
+            color={colors.primary}
+            accentColor={colors.secondary}
+            duotone
+          />
         </View>
         <View style={styles.textContainer}>
           <Text style={styles.title}>{title}</Text>
@@ -35,7 +39,7 @@ export const RecentCalculation: React.FC<RecentCalculationProps> = ({
       </View>
       <View style={styles.rightContent}>
         <Text style={styles.amount}>{amount}</Text>
-        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
       </View>
     </TouchableOpacity>
   );
@@ -48,7 +52,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.surface,
     padding: spacing.md,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
@@ -58,10 +62,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary,
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: colors.emeraldTint,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
@@ -72,7 +76,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: 2,
   },
   date: {
@@ -87,7 +91,7 @@ const styles = StyleSheet.create({
   amount: {
     fontFamily: typography.bodyBold,
     fontSize: 14,
-    color: colors.secondary,
+    color: colors.goldText,
     marginRight: spacing.sm,
   },
 });

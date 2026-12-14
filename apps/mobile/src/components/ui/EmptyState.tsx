@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon, MizanIconName } from './MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing } from '../../constants/spacing';
 import { Button } from './Button';
 
 interface EmptyStateProps {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: MizanIconName;
   title: string;
   description: string;
   actionTitle?: string;
@@ -16,7 +16,7 @@ interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon = 'folder-open-outline',
+  icon = 'history',
   title,
   description,
   actionTitle,
@@ -25,7 +25,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <View style={[styles.container, style]}>
-      <Ionicons name={icon} size={64} color={colors.border} style={styles.icon} />
+      <View style={styles.iconCircle}>
+        <MizanIcon name={icon} size={36} color={colors.primary} accentColor={colors.secondary} duotone />
+      </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
       {actionTitle && onAction && (
@@ -42,21 +44,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing.xl,
   },
+  iconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: colors.emeraldTint,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
   icon: {
     marginBottom: spacing.md,
   },
   title: {
     fontFamily: typography.headingMedium,
     fontSize: 20,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
   description: {
     fontFamily: typography.body,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.textSecondary,
     textAlign: 'center',
+    lineHeight: 22,
     marginBottom: spacing.lg,
   },
   button: {

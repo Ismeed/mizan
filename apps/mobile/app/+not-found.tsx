@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: typography.heading,
     fontSize: 20,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   link: {
     marginTop: 15,
@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
   linkText: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.secondary,
+    color: colors.primary,
   },
 });

@@ -147,7 +147,7 @@ export default function MadhhabResolutionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F7F9F7',
   },
   content: {
     padding: 20,
@@ -158,11 +158,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#F8FAFC',
+    color: '#0A2218',
   },
   subtitle: {
     fontSize: 14,
-    color: '#94A3B8',
+    color: '#415C50',
     marginTop: 4,
   },
   selectorRow: {
@@ -175,16 +175,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#DCE6E0',
   },
   chipActive: {
-    backgroundColor: '#0284C7',
-    borderColor: '#38BDF8',
+    backgroundColor: '#0F4C3A',
+    borderColor: '#0F4C3A',
   },
   chipText: {
-    color: '#94A3B8',
+    color: '#415C50',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -192,12 +192,12 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   card: {
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     padding: 18,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: '#DCE6E0',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   madhhabTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#F8FAFC',
+    color: '#0A2218',
   },
   badge: {
     paddingVertical: 4,
@@ -222,14 +222,14 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    color: '#CBD5E1',
+    color: '#415C50',
     lineHeight: 20,
     marginBottom: 16,
   },
   sectionHeading: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#38BDF8',
+    color: '#8C670C',
     marginBottom: 10,
   },
   bulletRow: {
@@ -237,32 +237,32 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   bulletPoint: {
-    color: '#38BDF8',
+    color: '#0F4C3A',
     fontSize: 14,
     marginRight: 8,
   },
   bulletText: {
-    color: '#E2E8F0',
+    color: '#0A2218',
     fontSize: 13,
     flex: 1,
     lineHeight: 18,
   },
   guaranteeBox: {
-    backgroundColor: '#030712',
+    backgroundColor: '#FBF7EC',
     borderRadius: 12,
     padding: 16,
     borderLeftWidth: 4,
-    borderLeftColor: '#0284C7',
+    borderLeftColor: '#C89B2B',
   },
   guaranteeTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#38BDF8',
+    color: '#0F4C3A',
     marginBottom: 4,
   },
   guaranteeText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#415C50',
     lineHeight: 18,
   },
 });

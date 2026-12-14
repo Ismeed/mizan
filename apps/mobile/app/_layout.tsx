@@ -20,11 +20,22 @@
  *   RootLayout → AuthGuard (singleton) → Stack
  * Preferences live in a separate store that AuthGuard does NOT depend on.
  */
-import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { View, ActivityIndicator, Platform } from 'react-native';
+import { useFonts } from 'expo-font';
+import {
+  PlayfairDisplay_600SemiBold,
+  PlayfairDisplay_700Bold,
+} from '@expo-google-fonts/playfair-display';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import { colors } from '../src/constants/colors';
 import { useAuthStore } from '../src/stores/auth.store';
 import { authSupabaseService } from '../src/services/auth.supabase.service';
@@ -91,8 +102,17 @@ function AuthGuard() {
 // ── RootLayout ────────────────────────────────────────────────────────────────
 
 export default function RootLayout() {
-  const { setSession, logout, setHydrated, setProfile, revokeSession } = useAuthStore();
+  const { setSession, logout, setHydrated } = useAuthStore();
   const isHydrated = useAuthStore((s) => s.isHydrated);
+
+  useFonts({
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
 
   // ── Step 1: Restore persisted session on startup ──────────────────────────
   useEffect(() => {
@@ -160,19 +180,19 @@ export default function RootLayout() {
   if (!isHydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={colors.secondary} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   const customTheme = {
-    ...DarkTheme,
+    ...DefaultTheme,
     colors: {
-      ...DarkTheme.colors,
+      ...DefaultTheme.colors,
       primary:      colors.primary,
       background:   colors.background,
-      card:         colors.background,
-      text:         colors.white,
+      card:         colors.surface,
+      text:         colors.textPrimary,
       border:       colors.border,
       notification: colors.secondary,
     },

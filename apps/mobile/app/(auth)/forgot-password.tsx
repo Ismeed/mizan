@@ -36,7 +36,7 @@ export default function ForgotPasswordScreen() {
 
           {/* Back */}
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color={colors.white} />
+            <Ionicons name="arrow-back" size={24} color={colors.primary} />
           </TouchableOpacity>
 
           {/* Icon */}
@@ -136,9 +136,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(201,168,76,0.3)',
   },
   title: {
-    fontFamily: 'Playfair_700Bold',
+    fontFamily: 'PlayfairDisplay_700Bold',
     fontSize: 28,
-    color: colors.white,
+    color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.sm,
   },

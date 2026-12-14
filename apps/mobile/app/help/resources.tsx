@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   guideTitle: {
     fontFamily: typography.bodyBold,
     fontSize: 16,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: 4,
   },
   guideDesc: {
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontFamily: typography.headingMedium,
     fontSize: 20,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   modalRef: {
     fontFamily: typography.bodyBold,

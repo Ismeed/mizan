@@ -1,31 +1,40 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Header } from '../../src/components/layout/Header';
-import { colors } from '../../src/constants/colors';
-
-const WEALTH_TYPES = [
-  { id: 'cash', label: 'Cash & Savings', icon: 'wallet-outline', iconColor: '#48BB78' },
-  { id: 'gold', label: 'Gold & Silver', icon: 'diamond-outline', iconColor: '#C9A84C' },
-  { id: 'business', label: 'Business & Inventory', icon: 'briefcase-outline', iconColor: '#6366F1' },
-  { id: 'investments', label: 'Investments & Stocks', icon: 'trending-up-outline', iconColor: '#3B82F6' },
-  { id: 'agriculture', label: 'Agriculture', icon: 'leaf-outline', iconColor: '#84CC16' },
-  { id: 'livestock', label: 'Livestock', icon: 'paw-outline', iconColor: '#F43F5E' },
-  { id: 'others', label: 'Others', icon: 'grid-outline', iconColor: '#A855F7' },
-  { id: 'crypto', label: 'Crypto', icon: 'logo-bitcoin', iconColor: '#F59E0B', disabled: true, subtitle: 'Coming Soon' },
-];
-
+import { MizanIcon, MizanIconName } from '../../src/components/ui/MizanIcon';
 import { CalculationProfileBanner } from '../../src/components/profile/CalculationProfileBanner';
+import { colors } from '../../src/constants/colors';
+import { typography } from '../../src/constants/typography';
+import { spacing, borderRadius } from '../../src/constants/spacing';
+
+const WEALTH_TYPES: Array<{
+  id: string;
+  label: string;
+  icon: MizanIconName;
+  iconBg: string;
+  iconColor: string;
+  disabled?: boolean;
+  subtitle?: string;
+}> = [
+  { id: 'cash', label: 'Cash & Savings', icon: 'cash', iconBg: colors.emeraldTint, iconColor: colors.primary },
+  { id: 'gold', label: 'Gold & Silver', icon: 'gold', iconBg: colors.goldTint, iconColor: colors.goldText },
+  { id: 'business', label: 'Business & Inventory', icon: 'business', iconBg: colors.emeraldTint, iconColor: colors.primary },
+  { id: 'investments', label: 'Investments & Stocks', icon: 'investments', iconBg: colors.goldTint, iconColor: colors.goldText },
+  { id: 'agriculture', label: 'Agriculture', icon: 'agriculture', iconBg: colors.emeraldTint, iconColor: colors.primary },
+  { id: 'livestock', label: 'Livestock', icon: 'livestock', iconBg: colors.goldTint, iconColor: colors.goldText },
+  { id: 'others', label: 'Others', icon: 'others', iconBg: colors.surfaceElevated, iconColor: colors.textSecondary },
+  { id: 'crypto', label: 'Crypto', icon: 'crypto', iconBg: colors.surfaceElevated, iconColor: colors.textMuted, disabled: true, subtitle: 'Coming Soon' },
+];
 
 export default function ZakatIndexScreen() {
   const router = useRouter();
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
 
   const toggleType = (id: string) => {
-    setSelectedTypes(prev =>
-      prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]
+    setSelectedTypes((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]
     );
   };
 
@@ -33,7 +42,7 @@ export default function ZakatIndexScreen() {
     if (selectedTypes.length > 0) {
       router.push({
         pathname: '/zakat/details',
-        params: { selectedTypes: selectedTypes.join(',') }
+        params: { selectedTypes: selectedTypes.join(',') },
       });
     }
   };
@@ -43,10 +52,13 @@ export default function ZakatIndexScreen() {
       <Header title="Zakat Calculator" />
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <CalculationProfileBanner moduleName="ZAKAT" />
+
         <View style={styles.header}>
           <Text style={styles.stepText}>Step 1 of 3</Text>
           <Text style={styles.title}>Select Wealth Types</Text>
-          <Text style={styles.subtitle}>Select the types of wealth you own to begin calculating your Zakat.</Text>
+          <Text style={styles.subtitle}>
+            Choose the categories of wealth you hold to calculate your annual obligation.
+          </Text>
         </View>
 
         <View style={styles.grid}>
@@ -58,26 +70,38 @@ export default function ZakatIndexScreen() {
                 style={[
                   styles.card,
                   isSelected && styles.cardSelected,
-                  type.disabled && styles.cardDisabled
+                  type.disabled && styles.cardDisabled,
                 ]}
                 onPress={() => !type.disabled && toggleType(type.id)}
-                activeOpacity={type.disabled ? 1 : 0.7}
+                activeOpacity={type.disabled ? 1 : 0.78}
               >
                 <View style={styles.cardHeader}>
-                  <View style={[styles.iconContainer, { backgroundColor: type.iconColor + '20' }]}>
-                    <Ionicons name={type.icon as any} size={24} color={type.iconColor} />
+                  <View
+                    style={[
+                      styles.iconContainer,
+                      { backgroundColor: isSelected ? colors.primary : type.iconBg },
+                    ]}
+                  >
+                    <MizanIcon
+                      name={type.icon}
+                      size={22}
+                      color={isSelected ? colors.secondaryLight : type.iconColor}
+                      accentColor={colors.secondary}
+                      duotone
+                    />
                   </View>
                   {isSelected && (
-                    <Ionicons name="checkmark-circle" size={24} color={colors.secondary} />
+                    <View style={styles.checkBadge}>
+                      <MizanIcon name="check" size={13} color={colors.white} />
+                    </View>
                   )}
                 </View>
+
                 <View style={styles.cardBody}>
                   <Text style={[styles.cardLabel, type.disabled && styles.textDisabled]}>
                     {type.label}
                   </Text>
-                  {type.subtitle && (
-                    <Text style={styles.cardSubtitle}>{type.subtitle}</Text>
-                  )}
+                  {type.subtitle && <Text style={styles.cardSubtitle}>{type.subtitle}</Text>}
                 </View>
               </TouchableOpacity>
             );
@@ -90,6 +114,7 @@ export default function ZakatIndexScreen() {
           style={[styles.nextButton, selectedTypes.length === 0 && styles.nextButtonDisabled]}
           onPress={handleNext}
           disabled={selectedTypes.length === 0}
+          activeOpacity={0.85}
         >
           <Text style={[styles.nextButtonText, selectedTypes.length === 0 && styles.nextButtonTextDisabled]}>
             Next: Enter Details
@@ -102,30 +127,31 @@ export default function ZakatIndexScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 20,
+    padding: spacing.lg,
     paddingBottom: 32,
   },
   header: {
-    marginBottom: 24,
+    marginBottom: spacing.lg,
   },
   stepText: {
-    color: colors.secondary,
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 6,
+    fontFamily: typography.bodyBold,
+    color: colors.goldText,
+    fontSize: 11.5,
+    marginBottom: 4,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
   title: {
+    fontFamily: typography.heading,
     color: colors.textPrimary,
-    fontSize: 26,
-    fontWeight: 'bold',
+    fontSize: 25,
     marginBottom: 6,
   },
   subtitle: {
+    fontFamily: typography.body,
     color: colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
   },
   grid: {
     flexDirection: 'row',
@@ -135,20 +161,26 @@ const styles = StyleSheet.create({
   card: {
     width: '48%',
     backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginBottom: 14,
+    borderWidth: 1.2,
     borderColor: colors.border,
-    minHeight: 130,
+    minHeight: 126,
     justifyContent: 'space-between',
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardSelected: {
-    borderColor: colors.secondary,
-    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.primary,
+    backgroundColor: colors.emeraldTint,
   },
   cardDisabled: {
-    opacity: 0.5,
+    opacity: 0.65,
+    backgroundColor: colors.surfaceElevated,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -158,7 +190,15 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -166,12 +206,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   cardLabel: {
+    fontFamily: typography.bodySemiBold,
     color: colors.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14.5,
   },
   cardSubtitle: {
-    color: colors.secondary,
+    fontFamily: typography.bodySemiBold,
+    color: colors.goldText,
     fontSize: 11,
     marginTop: 2,
   },
@@ -179,27 +220,27 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   footer: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
   },
   nextButton: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.primary,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: borderRadius.lg,
     alignItems: 'center',
   },
   nextButtonDisabled: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
   },
   nextButtonText: {
-    color: colors.primaryDark,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontFamily: typography.bodyBold,
+    color: colors.white,
+    fontSize: 15.5,
   },
   nextButtonTextDisabled: {
     color: colors.textMuted,

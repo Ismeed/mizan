@@ -11,9 +11,9 @@ interface QuickPromptProps {
 
 export const QuickPrompt: React.FC<QuickPromptProps> = ({ text, onPress }) => {
   return (
-    <TouchableOpacity 
-      activeOpacity={0.7} 
-      onPress={() => onPress(text)} 
+    <TouchableOpacity
+      activeOpacity={0.75}
+      onPress={() => onPress(text)}
       style={styles.container}
     >
       <Text style={styles.text}>{text}</Text>
@@ -25,16 +25,21 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: 9,
     borderRadius: borderRadius.full,
     borderWidth: 1,
     borderColor: colors.border,
     marginRight: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   text: {
-    fontFamily: typography.body,
+    fontFamily: typography.bodyMedium,
     fontSize: 13,
-    color: colors.secondaryLight,
+    color: colors.primary,
   },
 });

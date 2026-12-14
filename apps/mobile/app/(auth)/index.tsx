@@ -1,42 +1,38 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  Image, Animated, Linking, Alert, ActivityIndicator,
+  Animated, Linking, Alert, ActivityIndicator, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Rect, Circle } from 'react-native-svg';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Logo } from '../../src/components/ui/Logo';
+import { MizanIcon } from '../../src/components/ui/MizanIcon';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
-import { authSupabaseService, googleUserNeedsNameConfirmation, resolveGoogleFirstName, resolveGoogleFullName } from '../../src/services/auth.supabase.service';
+import { authSupabaseService, resolveGoogleFirstName, resolveGoogleFullName } from '../../src/services/auth.supabase.service';
 import { useAuthStore } from '../../src/stores/auth.store';
-
-import { Platform } from 'react-native';
 
 export default function AuthLandingScreen() {
   const router = useRouter();
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [errorMsg, setErrorMsg]                 = useState<string | null>(null);
+  const [errorMsg, setErrorMsg]               = useState<string | null>(null);
 
-  // Subtle entrance animation
   const fadeAnim  = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(32)).current;
+  const slideAnim = useRef(new Animated.Value(28)).current;
 
   React.useEffect(() => {
     Animated.parallel([
-      Animated.timing(fadeAnim,  { toValue: 1, duration: 600, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+      Animated.timing(fadeAnim,  { toValue: 1, duration: 550, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 550, useNativeDriver: true }),
     ]).start();
   }, []);
 
   const handleGooglePress = async () => {
     setErrorMsg(null);
 
-    // Requirement 7 & 8: Expo Go detection for Native only (Web browser uses redirect)
     const isExpoGo =
       Platform.OS !== 'web' &&
       (Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
@@ -50,32 +46,26 @@ export default function AuthLandingScreen() {
       return;
     }
 
-    // Requirement 2 & 3: Start Supabase Google OAuth flow
     setIsGoogleLoading(true);
     try {
       const result = await authSupabaseService.signInWithGoogle();
 
-      // On Web, browser redirects directly
       if (Platform.OS === 'web' && !result) {
         return;
       }
 
-      // Requirement 3 & 7: If OAuth is cancelled, dismissed, or fails — remain on screen, show error, no session created
       if (!result || !result.session || !result.user) {
         setErrorMsg('Google sign-in was cancelled or dismissed.');
         return;
       }
 
-      // Requirement 2 & 6: Process callback, set store session, verify user exists
       useAuthStore.getState().setSession(result.session, result.profile);
 
       const user = result.user;
 
-      // Returning user whose onboarding is complete goes directly to dashboard
       if (result.profile?.onboardingCompleted) {
         router.replace('/(tabs)');
       } else {
-        // New user or un-onboarded user: always navigate to name-confirmation screen first
         const proposedName = resolveGoogleFullName(user) || resolveGoogleFirstName(user);
         router.push({
           pathname: '/(auth)/confirm-name',
@@ -90,246 +80,283 @@ export default function AuthLandingScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={['#0A1F14', '#0D2B1A', '#0F3320']}
-      style={styles.gradient}
-    >
-      <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safeArea}>
+    <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.screen}>
+      {/* Subtle Islamic geometric Khatam lattice ornament */}
+      <View style={styles.ornamentWrap} pointerEvents="none">
+        <Svg width={340} height={340} viewBox="0 0 340 340" fill="none">
+          <Circle cx="170" cy="170" r="145" stroke={colors.primary} strokeOpacity={0.05} strokeWidth={1} />
+          <Circle cx="170" cy="170" r="110" stroke={colors.secondary} strokeOpacity={0.09} strokeWidth={1} />
+          <Rect x="75" y="75" width="190" height="190" rx="18" stroke={colors.primary} strokeOpacity={0.05} strokeWidth={1} />
+          <Rect
+            x="75"
+            y="75"
+            width="190"
+            height="190"
+            rx="18"
+            transform="rotate(45 170 170)"
+            stroke={colors.secondary}
+            strokeOpacity={0.08}
+            strokeWidth={1}
+          />
+        </Svg>
+      </View>
 
-        {/* Top spacer */}
-        <View style={styles.top} />
-
-        {/* ── Brand Section ── */}
+      <View style={styles.content}>
+        {/* ── Brand Hero ── */}
         <Animated.View style={[styles.brand, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-          <Logo size={88} showText={false} />
+          <Logo size={80} showText={false} markVariant="emerald" />
+
+          <View style={styles.editionPill}>
+            <MizanIcon name="ai-star" size={12} color={colors.goldText} accentColor={colors.secondary} />
+            <Text style={styles.editionText}>ISLAMIC WEALTH &amp; KNOWLEDGE</Text>
+          </View>
 
           <Text style={styles.appName}>MIZAN</Text>
           <Text style={styles.tagline}>Justice in Every Calculation</Text>
           <Text style={styles.description}>
-            Zakat calculations, Qur&apos;an, Hadith,{'\n'}
-            Adhkar, and trusted Islamic AI.
+            Precision Zakat calculations, Qur&apos;an, Hadith,{'\n'}
+            Adhkar, and trusted Islamic AI guidance.
           </Text>
         </Animated.View>
 
-        {/* ── Auth Buttons ── */}
-        <Animated.View style={[styles.actions, { opacity: fadeAnim }]}>
-
+        {/* ── Elevated Pure White Auth Card ── */}
+        <Animated.View style={[styles.authCard, { opacity: fadeAnim }]}>
           {errorMsg ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{errorMsg}</Text>
             </View>
           ) : null}
 
-          {/* Google Sign-In */}
           <TouchableOpacity
             style={styles.googleBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.86}
             onPress={handleGooglePress}
             disabled={isGoogleLoading}
           >
             <View style={styles.googleIconBg}>
               {isGoogleLoading ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={colors.primary} />
               ) : (
-                <Ionicons name="logo-google" size={20} color="#fff" />
+                <MizanIcon name="google" size={18} />
               )}
             </View>
-            <Text style={styles.googleBtnText}>
-              {isGoogleLoading ? 'Connecting to Google...' : 'Continue with Google'}
+            <Text style={styles.googleBtnText} numberOfLines={1}>
+              {isGoogleLoading ? 'Connecting...' : 'Continue with Google'}
             </Text>
             <View style={styles.recommendedBadge}>
-              <Text style={styles.recommendedText}>Recommended</Text>
+              <Text style={styles.recommendedText}>Fast</Text>
             </View>
           </TouchableOpacity>
 
-          {/* Divider */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerText}>or</Text>
             <View style={styles.dividerLine} />
           </View>
 
-          {/* Email Sign-In */}
           <TouchableOpacity
             style={styles.emailBtn}
-            activeOpacity={0.85}
+            activeOpacity={0.82}
             onPress={() => router.push('/(auth)/email-auth')}
           >
-            <Ionicons name="mail-outline" size={20} color={colors.secondary} />
+            <MizanIcon name="mail" size={19} color={colors.primary} accentColor={colors.secondary} />
             <Text style={styles.emailBtnText}>Continue with Email</Text>
           </TouchableOpacity>
-
         </Animated.View>
 
-        {/* ── Footer ── */}
+        {/* ── Legal Footer ── */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             By continuing, you agree to our{' '}
+            <Text style={styles.footerLink} onPress={() => Linking.openURL('https://mizan.app/terms').catch(() => {})}>
+              Terms
+            </Text>
+            {' & '}
+            <Text style={styles.footerLink} onPress={() => Linking.openURL('https://mizan.app/privacy').catch(() => {})}>
+              Privacy Policy
+            </Text>
           </Text>
-          <View style={styles.footerLinks}>
-            <TouchableOpacity onPress={() => Linking.openURL('https://mizan.app/terms')}>
-              <Text style={styles.footerLink}>Terms of Service</Text>
-            </TouchableOpacity>
-            <Text style={styles.footerText}> and </Text>
-            <TouchableOpacity onPress={() => Linking.openURL('https://mizan.app/privacy')}>
-              <Text style={styles.footerLink}>Privacy Policy</Text>
-            </TouchableOpacity>
-          </View>
         </View>
-
-      </SafeScreen>
-    </LinearGradient>
+      </View>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: {
-    flex: 1,
+  screen: {
+    backgroundColor: colors.background,
   },
-  safeArea: {
-    flex:            1,
-    backgroundColor: 'transparent',
-    justifyContent:  'space-between',
+  ornamentWrap: {
+    position: 'absolute',
+    top: -40,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
-  top: {
+  content: {
     flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   brand: {
-    flex:         2,
-    alignItems:   'center',
+    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  editionPill: {
+    marginTop: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.goldTint,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
+  },
+  editionText: {
+    fontFamily: typography.bodyBold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: colors.goldText,
   },
   appName: {
-    fontFamily:    typography.heading,
-    fontSize:      36,
-    color:         colors.secondary,
+    marginTop: spacing.sm,
+    fontFamily: typography.heading,
+    fontSize: 36,
+    color: colors.textPrimary,
     letterSpacing: 6,
-    marginTop:     spacing.md,
-    marginBottom:  4,
   },
   tagline: {
-    fontFamily:   typography.headingMedium ?? typography.heading,
-    fontSize:     15,
-    color:        colors.white,
-    letterSpacing: 0.5,
-    marginBottom: spacing.lg,
+    marginTop: 4,
+    fontFamily: typography.headingMedium,
+    fontSize: 16,
+    color: colors.primary,
   },
   description: {
+    marginTop: spacing.sm,
     fontFamily: typography.body,
-    fontSize:   14,
-    color:      colors.textSecondary,
-    textAlign:  'center',
-    lineHeight: 22,
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 21,
   },
-  actions: {
-    flex:              1.5,
-    paddingHorizontal: spacing.xl,
-    justifyContent:    'center',
-    gap:               spacing.md,
+
+  authCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 4,
+    gap: spacing.md,
+  },
+  errorBox: {
+    backgroundColor: colors.errorTint,
+    borderWidth: 1,
+    borderColor: colors.error,
+    borderRadius: borderRadius.md,
+    padding: spacing.sm,
+  },
+  errorText: {
+    fontFamily: typography.body,
+    fontSize: 13,
+    color: colors.error,
+    textAlign: 'center',
   },
   googleBtn: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    backgroundColor:   colors.secondary,
-    borderRadius:      borderRadius.lg,
-    paddingVertical:   15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.lg,
+    paddingVertical: 14,
     paddingHorizontal: spacing.md,
-    gap:               spacing.sm,
+    gap: spacing.sm,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 3,
   },
   googleIconBg: {
-    width:           32,
-    height:          32,
-    borderRadius:    16,
-    backgroundColor: colors.primaryDark,
-    alignItems:      'center',
-    justifyContent:  'center',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   googleBtnText: {
-    flex:       1,
-    fontFamily: typography.bodyBold ?? typography.bodySemiBold,
-    fontSize:   15,
-    color:      colors.primaryDark,
-    fontWeight: '700',
+    flex: 1,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 15,
+    color: colors.white,
   },
   recommendedBadge: {
-    backgroundColor:   'rgba(0,0,0,0.10)',
-    paddingHorizontal: 8,
-    paddingVertical:   3,
-    borderRadius:      6,
+    backgroundColor: colors.secondary,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
   },
   recommendedText: {
-    fontFamily: typography.body,
-    fontSize:   10,
-    color:      colors.primaryDark,
-    fontWeight: '600',
+    fontFamily: typography.bodyBold,
+    fontSize: 10,
+    color: colors.primaryDark,
+    letterSpacing: 0.4,
   },
   dividerRow: {
     flexDirection: 'row',
-    alignItems:    'center',
-    gap:           spacing.sm,
-    marginVertical: 2,
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   dividerLine: {
-    flex:            1,
-    height:          1,
+    flex: 1,
+    height: 1,
     backgroundColor: colors.border,
   },
   dividerText: {
     fontFamily: typography.body,
-    fontSize:   13,
-    color:      colors.textMuted,
+    fontSize: 12,
+    color: colors.textMuted,
   },
   emailBtn: {
-    flexDirection:   'row',
-    alignItems:      'center',
-    justifyContent:  'center',
-    gap:             spacing.sm,
-    backgroundColor: 'transparent',
-    borderRadius:    borderRadius.lg,
-    paddingVertical: 16,
-    borderWidth:     1.5,
-    borderColor:     colors.secondary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1.3,
+    borderColor: colors.primary,
+    borderRadius: borderRadius.lg,
+    paddingVertical: 14,
   },
   emailBtnText: {
     fontFamily: typography.bodySemiBold,
-    fontSize:   16,
-    color:      colors.secondary,
+    fontSize: 15,
+    color: colors.primary,
   },
+
   footer: {
-    alignItems:        'center',
-    paddingHorizontal: spacing.xl,
-    paddingBottom:     spacing.lg,
-    paddingTop:        spacing.md,
+    alignItems: 'center',
+    paddingTop: spacing.md,
   },
   footerText: {
     fontFamily: typography.body,
-    fontSize:   11,
-    color:      colors.textMuted,
-    textAlign:  'center',
-  },
-  footerLinks: {
-    flexDirection:  'row',
-    alignItems:     'center',
-    justifyContent: 'center',
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   footerLink: {
+    color: colors.primary,
     fontFamily: typography.bodySemiBold,
-    fontSize:   11,
-    color:      colors.secondary,
-  },
-  errorBox: {
-    backgroundColor: 'rgba(127,29,29,0.35)',
-    borderWidth:     1,
-    borderColor:     '#7F1D1D',
-    padding:         spacing.sm,
-    borderRadius:    borderRadius.sm,
-    marginBottom:    spacing.xs,
-  },
-  errorText: {
-    fontFamily: typography.body,
-    fontSize:   13,
-    color:      '#F87171',
-    textAlign:  'center',
+    textDecorationLine: 'underline',
   },
 });

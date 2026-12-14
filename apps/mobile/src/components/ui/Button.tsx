@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle, View } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
@@ -35,13 +35,24 @@ export const Button = forwardRef<any, ButtonProps>(({
     switch (variant) {
       case 'secondary':
         return {
-          container: { backgroundColor: colors.secondary },
+          container: {
+            backgroundColor: colors.secondary,
+            shadowColor: colors.secondary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.22,
+            shadowRadius: 10,
+            elevation: 3,
+          },
           text: { color: colors.primaryDark },
         };
       case 'ghost':
         return {
-          container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
-          text: { color: colors.secondary },
+          container: {
+            backgroundColor: colors.surface,
+            borderWidth: 1.2,
+            borderColor: colors.primary,
+          },
+          text: { color: colors.primary },
         };
       case 'danger':
         return {
@@ -51,7 +62,14 @@ export const Button = forwardRef<any, ButtonProps>(({
       case 'primary':
       default:
         return {
-          container: { backgroundColor: colors.primaryLight },
+          container: {
+            backgroundColor: colors.primary,
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.2,
+            shadowRadius: 12,
+            elevation: 4,
+          },
           text: { color: colors.white },
         };
     }
@@ -70,7 +88,7 @@ export const Button = forwardRef<any, ButtonProps>(({
       ]}
       onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
     >
       {loading ? (
         <ActivityIndicator color={variantStyles.text.color} />
@@ -85,17 +103,18 @@ Button.displayName = 'Button';
 
 const styles = StyleSheet.create({
   container: {
-    height: 48,
-    borderRadius: borderRadius.md,
+    height: 52,
+    borderRadius: borderRadius.lg,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
   },
   text: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 16,
+    fontSize: 15,
+    letterSpacing: 0.2,
   },
   disabled: {
-    opacity: 0.6,
+    opacity: 0.52,
   },
 });

@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   textInput: {
     fontFamily: typography.body,
     fontSize: 15,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   textArea: {
     height: 120,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   uploadTitle: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   uploadSub: {
     fontFamily: typography.body,

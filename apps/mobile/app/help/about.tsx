@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   appName: {
     fontFamily: typography.headingMedium,
     fontSize: 26,
-    color: colors.white,
+    color: colors.textPrimary,
     letterSpacing: 2,
   },
   appTagline: {
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontFamily: typography.bodyBold,
     fontSize: 15,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: 8,
   },
   cardBody: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   divider: {
     height: 1,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontFamily: typography.headingMedium,
     fontSize: 18,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   legalContent: {
     fontFamily: typography.body,

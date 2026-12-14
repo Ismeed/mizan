@@ -1,10 +1,7 @@
-/**
- * Money Input Component
- * Phase 12 — MIZAN Mobile Integration
- */
-
 import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { colors } from '../../constants/colors';
+import { typography } from '../../constants/typography';
 
 interface MoneyInputProps {
   label: string;
@@ -38,7 +35,7 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
           onChangeText={onChangeText}
           keyboardType="decimal-pad"
           placeholder={placeholder}
-          placeholderTextColor="#6B7280"
+          placeholderTextColor={colors.textMuted}
         />
         <Text style={styles.currencyCodeText}>{currencyCode}</Text>
       </View>
@@ -52,50 +49,54 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   label: {
-    color: '#D1D5DB',
-    fontSize: 14,
-    fontWeight: '500',
+    color: colors.textSecondary,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 13,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1F2937',
-    borderWidth: 1,
-    borderColor: '#374151',
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1.2,
+    borderColor: colors.border,
+    borderRadius: 12,
     overflow: 'hidden',
   },
   inputWrapperError: {
-    borderColor: '#EF4444',
+    borderColor: colors.error,
   },
   currencyBadge: {
-    backgroundColor: '#374151',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    backgroundColor: colors.surfaceElevated,
+    borderRightWidth: 1,
+    borderRightColor: colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     justifyContent: 'center',
     alignItems: 'center',
   },
   currencyBadgeText: {
-    color: '#D4AF37',
-    fontWeight: 'bold',
+    color: colors.goldText,
+    fontFamily: typography.bodyBold,
     fontSize: 16,
   },
   textInput: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.textPrimary,
+    fontFamily: typography.bodySemiBold,
     fontSize: 16,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
   },
   currencyCodeText: {
-    color: '#9CA3AF',
+    color: colors.textMuted,
+    fontFamily: typography.bodySemiBold,
     fontSize: 12,
-    fontWeight: '600',
-    paddingRight: 12,
+    paddingRight: 14,
   },
   errorText: {
-    color: '#EF4444',
+    color: colors.error,
+    fontFamily: typography.body,
     fontSize: 12,
     marginTop: 4,
   },

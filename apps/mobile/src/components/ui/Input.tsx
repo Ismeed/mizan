@@ -50,18 +50,19 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.textSecondary,
     marginBottom: spacing.xs,
+    letterSpacing: 0.2,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
     borderRadius: borderRadius.md,
-    height: 48,
+    height: 50,
     paddingHorizontal: spacing.md,
   },
   inputError: {
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: typography.body,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.textPrimary,
   },
   leftIcon: {

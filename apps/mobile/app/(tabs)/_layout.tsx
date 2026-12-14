@@ -1,13 +1,13 @@
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { View, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MizanIcon } from '../../src/components/ui/MizanIcon';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 16);
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 10 : 14);
 
   return (
     <Tabs
@@ -16,11 +16,11 @@ export default function TabsLayout() {
         tabBarStyle: [
           styles.tabBar,
           {
-            height: 60 + bottomInset,
+            height: 64 + bottomInset,
             paddingBottom: bottomInset,
           },
         ],
-        tabBarActiveTintColor: colors.secondary,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: styles.tabLabel,
       }}
@@ -29,8 +29,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <MizanIcon
+              name="home"
+              size={22}
+              color={color}
+              accentColor={colors.secondary}
+              duotone={focused}
+            />
           ),
         }}
       />
@@ -38,8 +44,14 @@ export default function TabsLayout() {
         name="history"
         options={{
           title: 'History',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <MizanIcon
+              name="history"
+              size={22}
+              color={color}
+              accentColor={colors.secondary}
+              duotone={focused}
+            />
           ),
         }}
       />
@@ -47,9 +59,15 @@ export default function TabsLayout() {
         name="ai-assistant"
         options={{
           title: 'MIZAN AI',
-          tabBarIcon: ({ color, size }) => (
-            <View style={styles.aiIconContainer}>
-              <Ionicons name="sparkles" size={20} color={colors.primaryDark} />
+          tabBarIcon: ({ focused }) => (
+            <View style={[styles.aiOrb, focused && styles.aiOrbActive]}>
+              <MizanIcon
+                name="ai-star"
+                size={21}
+                color={focused ? colors.primaryDark : colors.secondaryLight}
+                accentColor={focused ? colors.primaryDark : colors.secondary}
+                duotone
+              />
             </View>
           ),
         }}
@@ -58,8 +76,14 @@ export default function TabsLayout() {
         name="learn"
         options={{
           title: 'Scripture',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="book-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <MizanIcon
+              name="scripture"
+              size={22}
+              color={color}
+              accentColor={colors.secondary}
+              duotone={focused}
+            />
           ),
         }}
       />
@@ -67,8 +91,14 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <MizanIcon
+              name="profile"
+              size={22}
+              color={color}
+              accentColor={colors.secondary}
+              duotone={focused}
+            />
           ),
         }}
       />
@@ -78,25 +108,38 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     paddingTop: 8,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 8,
   },
   tabLabel: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 10,
+    fontSize: 10.5,
     marginTop: 4,
   },
-  aiIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.secondary,
+  aiOrb: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: -16,
-    borderWidth: 4,
-    borderColor: colors.surfaceElevated,
+    marginTop: -18,
+    borderWidth: 3.5,
+    borderColor: colors.surface,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  aiOrbActive: {
+    backgroundColor: colors.secondary,
   },
 });

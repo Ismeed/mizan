@@ -4,8 +4,7 @@ import {
   KeyboardAvoidingView, Platform, Animated, Clipboard,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { MizanIcon } from '../../src/components/ui/MizanIcon';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/constants/colors';
@@ -149,288 +148,285 @@ export default function OTPScreen() {
     }
   };
 
-  // Success overlay
   if (successAnim) {
     return (
-      <LinearGradient colors={['#0A1F14', '#0D2B1A']} style={styles.gradient}>
+      <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
         <View style={styles.successScreen}>
           <Animated.View style={[styles.successCircle, { transform: [{ scale: successScale }] }]}>
-            <Ionicons name="checkmark" size={52} color={colors.primaryDark} />
+            <MizanIcon name="check" size={44} color={colors.white} />
           </Animated.View>
           <Text style={styles.successTitle}>Verified!</Text>
           <Text style={styles.successSub}>Welcome to MIZAN</Text>
         </View>
-      </LinearGradient>
+      </SafeScreen>
     );
   }
 
   return (
-    <LinearGradient colors={['#0A1F14', '#0D2B1A', '#0F3320']} style={styles.gradient}>
-      <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.container}>
+    <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.container}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+            <MizanIcon name="arrow-left" size={20} color={colors.primary} />
+          </TouchableOpacity>
 
-            {/* Back */}
-            <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={22} color={colors.white} />
-            </TouchableOpacity>
+          <View style={styles.iconCircle}>
+            <MizanIcon
+              name={isReset ? 'lock' : 'mail'}
+              size={30}
+              color={colors.primary}
+              accentColor={colors.secondary}
+              duotone
+            />
+          </View>
 
-            {/* Icon */}
-            <View style={styles.iconCircle}>
-              <Ionicons
-                name={isReset ? 'lock-open-outline' : 'mail-outline'}
-                size={32}
-                color={colors.secondary}
+          <Text style={styles.title}>
+            {showPwdStep ? 'Set New Password' : 'Check Your Email'}
+          </Text>
+          <Text style={styles.subtitle}>
+            {showPwdStep
+              ? 'Enter a new secure password for your account.'
+              : `We sent a 6-digit code to\n${email}`}
+          </Text>
+
+          {!showPwdStep ? (
+            <>
+              <Animated.View style={[styles.otpRow, { transform: [{ translateX: shakeAnim }] }]}>
+                {Array(OTP_LENGTH).fill(0).map((_, i) => (
+                  <TouchableOpacity
+                    key={i}
+                    activeOpacity={1}
+                    onLongPress={i === 0 ? handlePaste : undefined}
+                  >
+                    <TextInput
+                      ref={ref => { inputRefs.current[i] = ref; }}
+                      style={[
+                        styles.otpBox,
+                        otp[i] ? styles.otpBoxFilled : {},
+                        error   ? styles.otpBoxError : {},
+                      ]}
+                      value={otp[i]}
+                      onChangeText={(v) => handleInput(v, i)}
+                      onKeyPress={(e)  => handleKeyPress(e, i)}
+                      keyboardType="numeric"
+                      maxLength={1}
+                      selectTextOnFocus
+                      textAlign="center"
+                    />
+                  </TouchableOpacity>
+                ))}
+              </Animated.View>
+
+              <TouchableOpacity onPress={handlePaste} style={styles.pasteBtn}>
+                <MizanIcon name="copy" size={14} color={colors.primary} accentColor={colors.secondary} />
+                <Text style={styles.pasteText}>Paste code</Text>
+              </TouchableOpacity>
+
+              {error ? (
+                <View style={styles.errorBox}>
+                  <MizanIcon name="info" size={16} color={colors.error} />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <TouchableOpacity
+                onPress={handleResend}
+                disabled={!canResend}
+                style={styles.resendBtn}
+              >
+                {canResend ? (
+                  <Text style={styles.resendActive}>Resend Code</Text>
+                ) : (
+                  <Text style={styles.resendCountdown}>
+                    Resend in{' '}
+                    <Text style={{ color: colors.goldText, fontFamily: typography.bodyBold }}>{countdown}s</Text>
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : (
+            <View style={styles.pwdField}>
+              <MizanIcon name="lock" size={18} color={colors.primary} />
+              <TextInput
+                style={styles.pwdInput}
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="New password (min 8 characters)"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry
+                autoFocus
               />
             </View>
+          )}
 
-            <Text style={styles.title}>
-              {showPwdStep ? 'Set New Password' : 'Check Your Email'}
-            </Text>
-            <Text style={styles.subtitle}>
-              {showPwdStep
-                ? 'Enter a new secure password for your account.'
-                : `We sent a 6-digit code to\n${email}`}
-            </Text>
-
-            {!showPwdStep ? (
-              <>
-                {/* OTP Boxes */}
-                <Animated.View style={[styles.otpRow, { transform: [{ translateX: shakeAnim }] }]}>
-                  {Array(OTP_LENGTH).fill(0).map((_, i) => (
-                    <TouchableOpacity
-                      key={i}
-                      activeOpacity={1}
-                      onLongPress={i === 0 ? handlePaste : undefined}
-                    >
-                      <TextInput
-                        ref={ref => { inputRefs.current[i] = ref; }}
-                        style={[
-                          styles.otpBox,
-                          otp[i] ? styles.otpBoxFilled : {},
-                          error   ? styles.otpBoxError : {},
-                        ]}
-                        value={otp[i]}
-                        onChangeText={(v) => handleInput(v, i)}
-                        onKeyPress={(e)  => handleKeyPress(e, i)}
-                        keyboardType="numeric"
-                        maxLength={1}
-                        selectTextOnFocus
-                        textAlign="center"
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </Animated.View>
-
-                {/* Paste hint */}
-                <TouchableOpacity onPress={handlePaste} style={styles.pasteBtn}>
-                  <Ionicons name="clipboard-outline" size={14} color={colors.textMuted} />
-                  <Text style={styles.pasteText}>Paste code</Text>
-                </TouchableOpacity>
-
-                {/* Error */}
-                {error ? (
-                  <View style={styles.errorBox}>
-                    <Ionicons name="alert-circle-outline" size={16} color="#F87171" />
-                    <Text style={styles.errorText}>{error}</Text>
-                  </View>
-                ) : null}
-
-                {/* Countdown / Resend */}
-                <TouchableOpacity
-                  onPress={handleResend}
-                  disabled={!canResend}
-                  style={styles.resendBtn}
-                >
-                  {canResend ? (
-                    <Text style={styles.resendActive}>Resend Code</Text>
-                  ) : (
-                    <Text style={styles.resendCountdown}>
-                      Resend in{' '}
-                      <Text style={{ color: colors.secondary }}>{countdown}s</Text>
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </>
-            ) : (
-              <View style={styles.pwdField}>
-                <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} />
-                <TextInput
-                  style={styles.pwdInput}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  placeholder="New password (min 8 characters)"
-                  placeholderTextColor={colors.textMuted}
-                  secureTextEntry
-                  autoFocus
-                />
-              </View>
-            )}
-
-            <Button
-              title={showPwdStep ? 'Reset Password' : 'Verify Code'}
-              onPress={handleVerify}
-              disabled={(!isComplete && !showPwdStep) || isLoading}
-              loading={isLoading}
-              style={styles.verifyBtn}
-            />
-
-          </View>
-        </KeyboardAvoidingView>
-      </SafeScreen>
-    </LinearGradient>
+          <Button
+            title={showPwdStep ? 'Reset Password' : 'Verify Code'}
+            onPress={handleVerify}
+            disabled={(!isComplete && !showPwdStep) || isLoading}
+            loading={isLoading}
+            style={styles.verifyBtn}
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
-  safe:     { flex: 1, backgroundColor: 'transparent' },
+  safe: { flex: 1, backgroundColor: colors.background },
   container: {
-    flex:            1,
-    padding:         spacing.xl,
-    alignItems:      'center',
-    justifyContent:  'center',
+    flex: 1,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backBtn: {
     position: 'absolute',
-    top:      spacing.lg,
-    left:     spacing.md,
-    padding:  spacing.sm,
+    top: spacing.lg,
+    left: spacing.md,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   iconCircle: {
-    width:           80,
-    height:          80,
-    borderRadius:    40,
-    backgroundColor: 'rgba(201,168,76,0.12)',
-    justifyContent:  'center',
-    alignItems:      'center',
-    marginBottom:    spacing.lg,
-    borderWidth:     1,
-    borderColor:     'rgba(201,168,76,0.3)',
+    width: 74,
+    height: 74,
+    borderRadius: 24,
+    backgroundColor: colors.goldTint,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+    borderWidth: 1.2,
+    borderColor: colors.borderGold,
   },
   title: {
-    fontFamily:   typography.heading,
-    fontSize:     26,
-    color:        colors.white,
-    textAlign:    'center',
+    fontFamily: typography.heading,
+    fontSize: 26,
+    color: colors.textPrimary,
+    textAlign: 'center',
     marginBottom: spacing.sm,
   },
   subtitle: {
-    fontFamily:   typography.body,
-    fontSize:     14,
-    color:        colors.textSecondary,
-    textAlign:    'center',
-    lineHeight:   22,
+    fontFamily: typography.body,
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
     marginBottom: spacing.xl,
   },
   otpRow: {
     flexDirection: 'row',
-    gap:           spacing.sm,
-    marginBottom:  spacing.sm,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   otpBox: {
-    width:           46,
-    height:          58,
+    width: 46,
+    height: 58,
     backgroundColor: colors.surface,
-    borderRadius:    borderRadius.md,
-    borderWidth:     1.5,
-    borderColor:     colors.border,
-    color:           colors.white,
-    fontSize:        24,
-    fontFamily:      typography.bodyBold ?? typography.bodySemiBold,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    color: colors.textPrimary,
+    fontSize: 24,
+    fontFamily: typography.bodyBold,
   },
   otpBoxFilled: {
-    borderColor:     colors.secondary,
-    backgroundColor: 'rgba(201,168,76,0.08)',
+    borderColor: colors.primary,
+    backgroundColor: colors.emeraldTint,
   },
   otpBoxError: {
-    borderColor: '#F87171',
+    borderColor: colors.error,
   },
   pasteBtn: {
     flexDirection: 'row',
-    alignItems:    'center',
-    gap:           4,
-    marginBottom:  spacing.md,
-    paddingVertical: 4,
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: spacing.md,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
   },
   pasteText: {
-    fontFamily: typography.body,
-    fontSize:   12,
-    color:      colors.textMuted,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12.5,
+    color: colors.primary,
   },
   errorBox: {
     flexDirection: 'row',
-    alignItems:    'center',
-    gap:           spacing.xs,
-    marginBottom:  spacing.md,
-    backgroundColor: 'rgba(127,29,29,0.35)',
-    padding:       spacing.sm,
-    borderRadius:  borderRadius.sm,
-    borderWidth:   1,
-    borderColor:   '#7F1D1D',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+    backgroundColor: colors.errorTint,
+    padding: spacing.sm,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.error,
   },
   errorText: {
     fontFamily: typography.body,
-    fontSize:   13,
-    color:      '#F87171',
+    fontSize: 13,
+    color: colors.error,
   },
-  resendBtn:    { marginBottom: spacing.xl },
+  resendBtn: { marginBottom: spacing.xl },
   resendActive: {
     fontFamily: typography.bodySemiBold,
-    fontSize:   14,
-    color:      colors.secondary,
+    fontSize: 14,
+    color: colors.primary,
   },
   resendCountdown: {
     fontFamily: typography.body,
-    fontSize:   14,
-    color:      colors.textMuted,
+    fontSize: 14,
+    color: colors.textMuted,
   },
   pwdField: {
-    flexDirection:     'row',
-    alignItems:        'center',
-    backgroundColor:   colors.surface,
-    borderRadius:      borderRadius.md,
-    borderWidth:       1,
-    borderColor:       colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.md,
+    borderWidth: 1.2,
+    borderColor: colors.border,
     paddingHorizontal: spacing.md,
-    marginBottom:      spacing.lg,
-    width:             '100%',
+    marginBottom: spacing.lg,
+    width: '100%',
   },
   pwdInput: {
-    flex:       1,
-    height:     52,
-    color:      colors.white,
+    flex: 1,
+    height: 52,
+    color: colors.textPrimary,
     fontFamily: typography.body,
-    fontSize:   16,
+    fontSize: 16,
     marginLeft: spacing.sm,
   },
   verifyBtn: { width: '100%' },
-  // Success
   successScreen: {
-    flex:           1,
-    alignItems:     'center',
+    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap:            spacing.lg,
+    gap: spacing.lg,
   },
   successCircle: {
-    width:           100,
-    height:          100,
-    borderRadius:    50,
-    backgroundColor: colors.secondary,
-    alignItems:      'center',
-    justifyContent:  'center',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   successTitle: {
     fontFamily: typography.heading,
-    fontSize:   28,
-    color:      colors.white,
+    fontSize: 28,
+    color: colors.textPrimary,
   },
   successSub: {
     fontFamily: typography.body,
-    fontSize:   15,
-    color:      colors.textSecondary,
+    fontSize: 15,
+    color: colors.textSecondary,
   },
 });

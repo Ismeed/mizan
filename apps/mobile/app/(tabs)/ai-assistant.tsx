@@ -2,14 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View, StyleSheet, FlatList, KeyboardAvoidingView, Platform, TextInput, TouchableOpacity, Text, Keyboard,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Header } from '../../src/components/layout/Header';
 import { ChatBubble } from '../../src/components/ai/ChatBubble';
 import { TypingIndicator } from '../../src/components/ai/TypingIndicator';
 import { SourceCitation } from '../../src/components/ai/SourceCitation';
 import { QuickPrompt } from '../../src/components/ai/QuickPrompt';
+import { MizanIcon } from '../../src/components/ui/MizanIcon';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
@@ -31,7 +30,6 @@ export default function AIAssistantScreen() {
   const [input, setInput] = useState('');
   const flatListRef = useRef<FlatList>(null);
   const lastHandledPrompt = useRef<string | null>(null);
-  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (incomingMessage && incomingMessage !== lastHandledPrompt.current) {
@@ -68,13 +66,21 @@ export default function AIAssistantScreen() {
   };
 
   return (
-    <SafeScreen edges={['top', 'left', 'right']} withBottomTabBar={true}>
-      <Header title="AI Assistant" showBack={false} />
+    <SafeScreen edges={['top', 'left', 'right']}>
+      <Header
+        title="MIZAN Islamic AI"
+        showBack={false}
+        rightElement={
+          <View style={styles.aiHeaderBadge}>
+            <MizanIcon name="ai-star" size={16} color={colors.primary} accentColor={colors.secondary} duotone />
+          </View>
+        }
+      />
 
       <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         <FlatList
           ref={flatListRef}
@@ -100,11 +106,12 @@ export default function AIAssistantScreen() {
           )}
           ListHeaderComponent={() => (
             <View style={styles.quickPromptsContainer}>
+              <Text style={styles.promptsLabel}>SUGGESTED INQUIRIES</Text>
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 data={QUICK_PROMPTS}
-                keyExtractor={(item, index) => index.toString()}
+                keyExtractor={(_, index) => index.toString()}
                 renderItem={({ item }) => (
                   <QuickPrompt text={item} onPress={handleQuickPrompt} />
                 )}
@@ -121,7 +128,7 @@ export default function AIAssistantScreen() {
               style={styles.input}
               value={input}
               onChangeText={setInput}
-              placeholder="Ask something..."
+              placeholder="Ask about Zakat, Qur'an, Hadith, or Adhkar..."
               placeholderTextColor={colors.textMuted}
               multiline
               maxLength={500}
@@ -131,16 +138,18 @@ export default function AIAssistantScreen() {
               style={[styles.sendButton, !input.trim() && styles.sendButtonDisabled]}
               onPress={handleSend}
               disabled={!input.trim() || isTyping}
+              activeOpacity={0.8}
             >
-              <Ionicons
+              <MizanIcon
                 name="send"
-                size={20}
-                color={input.trim() ? colors.primaryDark : colors.textMuted}
+                size={19}
+                color={input.trim() ? colors.white : colors.textMuted}
+                accentColor={input.trim() ? colors.secondaryLight : colors.textMuted}
               />
             </TouchableOpacity>
           </View>
           <Text style={styles.disclaimer}>
-            Educational guidance. Consult a scholar for formal fatwas.
+            Educational Islamic guidance backed by classical sources. Consult a scholar for formal fatwas.
           </Text>
         </View>
       </KeyboardAvoidingView>
@@ -151,13 +160,31 @@ export default function AIAssistantScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
+  },
+  aiHeaderBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: colors.goldTint,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chatContainer: {
     padding: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   quickPromptsContainer: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  promptsLabel: {
+    fontFamily: typography.bodyBold,
+    fontSize: 10.5,
+    letterSpacing: 1,
+    color: colors.textMuted,
+    marginBottom: 8,
   },
   quickPromptsList: {
     paddingRight: spacing.md,
@@ -166,47 +193,50 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    paddingBottom: 6,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    padding: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingTop: 10,
+    paddingBottom: 4,
   },
   input: {
     flex: 1,
     backgroundColor: colors.background,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.md,
-    paddingTop: 12,
-    paddingBottom: 12,
-    minHeight: 48,
-    maxHeight: 120,
+    paddingTop: 11,
+    paddingBottom: 11,
+    minHeight: 46,
+    maxHeight: 112,
     fontFamily: typography.body,
-    fontSize: 16,
-    color: colors.white,
+    fontSize: 15,
+    color: colors.textPrimary,
   },
   sendButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.secondary,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: spacing.sm,
-    marginBottom: 0,
   },
   sendButtonDisabled: {
     backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   disclaimer: {
     fontFamily: typography.body,
-    fontSize: 10,
+    fontSize: 10.5,
     color: colors.textMuted,
     textAlign: 'center',
-    paddingVertical: 6,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
   },
 });

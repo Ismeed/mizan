@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon, MizanIconName } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing, borderRadius } from '../../constants/spacing';
 
 interface AssetCategoryCardProps {
   title: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: MizanIconName;
   selected: boolean;
   onPress: () => void;
 }
@@ -20,7 +20,7 @@ export const AssetCategoryCard: React.FC<AssetCategoryCardProps> = ({
 }) => {
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={0.75}
       onPress={onPress}
       style={[
         styles.container,
@@ -28,16 +28,18 @@ export const AssetCategoryCard: React.FC<AssetCategoryCardProps> = ({
       ]}
     >
       <View style={[styles.iconContainer, selected && styles.selectedIconContainer]}>
-        <Ionicons 
-          name={icon} 
-          size={24} 
-          color={selected ? colors.primaryDark : colors.secondary} 
+        <MizanIcon
+          name={icon}
+          size={24}
+          color={selected ? colors.secondaryLight : colors.primary}
+          accentColor={colors.secondary}
+          duotone
         />
       </View>
       <Text style={[styles.title, selected && styles.selectedTitle]}>{title}</Text>
       {selected && (
         <View style={styles.checkIcon}>
-          <Ionicons name="checkmark-circle" size={20} color={colors.secondary} />
+          <MizanIcon name="check-circle" size={18} color={colors.primary} accentColor={colors.secondary} duotone />
         </View>
       )}
     </TouchableOpacity>
@@ -49,7 +51,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -57,29 +59,29 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   selectedContainer: {
-    borderColor: colors.secondary,
-    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.primary,
+    backgroundColor: colors.emeraldTint,
   },
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primary,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
   },
   selectedIconContainer: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.primary,
   },
   title: {
     fontFamily: typography.bodySemiBold,
     fontSize: 12,
-    color: colors.white,
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   selectedTitle: {
-    color: colors.secondary,
+    color: colors.primary,
   },
   checkIcon: {
     position: 'absolute',

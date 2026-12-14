@@ -8,7 +8,7 @@ import { useHistoryStore, HistoryEntry } from '../../src/stores/history.store';
 import { pdfService } from '../../src/services/pdf.service';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
-import { spacing } from '../../src/constants/spacing';
+import { spacing, borderRadius } from '../../src/constants/spacing';
 import type { ZakatEngineResult } from '../../src/engine/zakat/types';
 import type { InheritanceResult } from '../../src/types/inheritance.types';
 
@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
   headerCard: {
     alignItems: 'center',
     padding: spacing.lg,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
     marginBottom: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -218,8 +218,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   detailsContainer: {
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   totalRow: {
     marginTop: spacing.sm,
     borderBottomWidth: 0,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.emeraldTint,
     padding: spacing.sm,
     borderRadius: 8,
   },
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontFamily: (typography as any).bodyBold || 'System',
     fontSize: 16,
-    color: colors.secondary,
+    color: colors.primary,
   },
   sectionTitle: {
     fontFamily: (typography as any).headingMedium || 'System',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing, borderRadius } from '../../constants/spacing';
@@ -28,16 +28,18 @@ export const ZakatResultCard: React.FC<ZakatResultCardProps> = ({
   return (
     <Card style={styles.container} withGoldBorder={isDue}>
       <View style={styles.header}>
-        <Ionicons
-          name={isDue ? 'checkmark-circle' : 'close-circle'}
-          size={32}
+        <MizanIcon
+          name={isDue ? 'check-circle' : 'close-circle'}
+          size={28}
           color={isDue ? colors.success : colors.textMuted}
+          accentColor={colors.secondary}
+          duotone
         />
-        <Text style={[styles.statusTitle, { color: isDue ? colors.success : colors.white }]}>
+        <Text style={[styles.statusTitle, { color: isDue ? colors.success : colors.textPrimary }]}>
           {isDue ? 'Zakat is Due' : 'Zakat Not Due'}
         </Text>
       </View>
-      
+
       {!isDue && (
         <Text style={styles.infoText}>
           Your net wealth is below the current Nisab threshold ({nisab}).
@@ -57,9 +59,9 @@ export const ZakatResultCard: React.FC<ZakatResultCardProps> = ({
           <Text style={styles.label}>(-) Exempt Amount</Text>
           <Text style={styles.value}>{exempt}</Text>
         </View>
-        
+
         <View style={styles.divider} />
-        
+
         <View style={styles.row}>
           <Text style={styles.labelTotal}>Net Wealth</Text>
           <Text style={styles.valueTotal}>{netWealth}</Text>
@@ -68,7 +70,7 @@ export const ZakatResultCard: React.FC<ZakatResultCardProps> = ({
 
       {isDue && (
         <View style={styles.resultBox}>
-          <Text style={styles.resultLabel}>Zakat Due (2.5%)</Text>
+          <Text style={styles.resultLabel}>ZAKAT DUE (2.5%)</Text>
           <Text style={styles.resultAmount}>{zakatDue}</Text>
         </View>
       )}
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   statusTitle: {
-    fontFamily: typography.headingMedium,
+    fontFamily: typography.heading,
     fontSize: 20,
     marginLeft: spacing.sm,
   },
@@ -98,7 +100,7 @@ const styles = StyleSheet.create({
   },
   breakdown: {
     backgroundColor: colors.surfaceElevated,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -120,35 +122,37 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: typography.mono,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   labelTotal: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   valueTotal: {
     fontFamily: typography.mono,
     fontSize: 14,
-    color: colors.secondary,
+    color: colors.primary,
+    fontWeight: '700',
   },
   resultBox: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.primary,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.secondary,
+    borderColor: colors.borderGold,
   },
   resultLabel: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 14,
+    fontSize: 12,
+    letterSpacing: 1.2,
     color: colors.secondaryLight,
     marginBottom: spacing.xs,
   },
   resultAmount: {
     fontFamily: typography.heading,
     fontSize: 28,
-    color: colors.secondary,
+    color: colors.white,
   },
 });

@@ -1,10 +1,7 @@
-/**
- * Exchange Rate Disclosure Component
- * Phase 12 — MIZAN Mobile Integration
- */
-
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { colors } from '../../constants/colors';
+import { typography } from '../../constants/typography';
 
 interface ExchangeRateDisclosureProps {
   sourceCurrencyCode: string;
@@ -49,11 +46,13 @@ export const ExchangeRateDisclosure: React.FC<ExchangeRateDisclosureProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#1E293B',
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: colors.cream,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
     borderLeftWidth: 4,
-    borderLeftColor: '#D4AF37',
+    borderLeftColor: colors.secondary,
     marginVertical: 8,
   },
   header: {
@@ -63,22 +62,22 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   title: {
-    color: '#D4AF37',
-    fontWeight: 'bold',
+    color: colors.goldText,
+    fontFamily: typography.bodyBold,
     fontSize: 13,
   },
   badge: {
-    backgroundColor: '#F59E0B',
-    color: '#000000',
+    backgroundColor: colors.goldTint,
+    color: colors.goldText,
     fontSize: 10,
-    fontWeight: 'bold',
+    fontFamily: typography.bodyBold,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   rateText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    color: colors.textPrimary,
+    fontFamily: typography.bodySemiBold,
     fontSize: 14,
     marginBottom: 8,
   },
@@ -88,18 +87,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   detailLabel: {
-    color: '#94A3B8',
+    color: colors.textMuted,
+    fontFamily: typography.body,
     fontSize: 12,
   },
   detailValue: {
-    color: '#CBD5E1',
+    color: colors.textPrimary,
+    fontFamily: typography.bodyMedium,
     fontSize: 12,
-    fontWeight: '500',
   },
   disclaimer: {
-    color: '#64748B',
+    color: colors.textMuted,
+    fontFamily: typography.body,
     fontSize: 11,
-    fontStyle: 'italic',
     marginTop: 6,
+    lineHeight: 16,
   },
 });

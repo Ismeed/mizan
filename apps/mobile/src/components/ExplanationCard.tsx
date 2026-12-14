@@ -72,12 +72,12 @@ export const ExplanationCard: React.FC<ExplanationCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
     padding: 16,
     marginVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.2)',
+    borderColor: colors.borderGold,
   },
   header: {
     flexDirection: 'row',
@@ -88,33 +88,35 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: colors.secondary,
+    color: colors.textPrimary,
     flex: 1,
   },
   madhhabBadge: {
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    backgroundColor: colors.goldTint,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
   },
   madhhabText: {
     fontSize: 12,
-    color: colors.secondary,
+    color: colors.goldText,
     fontWeight: '600',
   },
   fallbackNotice: {
-    backgroundColor: 'rgba(234, 179, 8, 0.1)',
+    backgroundColor: colors.warningTint,
     padding: 8,
     borderRadius: 6,
     marginBottom: 8,
   },
   fallbackText: {
     fontSize: 12,
-    color: '#EAB308',
+    color: colors.warning,
   },
   explanationText: {
     fontSize: 14,
-    color: '#E2E8F0',
+    color: colors.textSecondary,
     lineHeight: 20,
     marginBottom: 12,
   },
@@ -125,21 +127,25 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   actionBtn: {
-    backgroundColor: '#334155',
+    backgroundColor: colors.surfaceElevated,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   actionText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   aiBtn: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: colors.emeraldTint,
+    borderColor: colors.border,
   },
   aiBtnText: {
     fontSize: 12,
-    color: '#10B981',
-    fontWeight: '600',
+    color: colors.primary,
+    fontWeight: '700',
   },
 });

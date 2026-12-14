@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: colors.white,
+    color: colors.textPrimary,
     fontFamily: typography.body,
     fontSize: 15,
   },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   quickTitle: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: 2,
   },
   quickSub: {
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: typography.bodySemiBold,
     fontSize: 15,
-    color: colors.white,
+    color: colors.textPrimary,
     marginRight: 10,
     lineHeight: 21,
   },
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
   contactTitle: {
     fontFamily: typography.bodySemiBold,
     fontSize: 15,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   contactSub: {
     fontFamily: typography.body,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   aboutTitle: {
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   aboutSub: {
     fontFamily: typography.body,

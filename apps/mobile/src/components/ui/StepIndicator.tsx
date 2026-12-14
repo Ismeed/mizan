@@ -23,7 +23,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
         {steps.map((step, index) => {
           const isCompleted = step < currentStep;
           const isActive = step === currentStep;
-          
+
           return (
             <React.Fragment key={step}>
               <View
@@ -43,7 +43,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
                   {step}
                 </Text>
               </View>
-              
+
               {index < totalSteps - 1 && (
                 <View
                   style={[
@@ -56,7 +56,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
           );
         })}
       </View>
-      
+
       {labels && labels.length === totalSteps && (
         <View style={styles.labelsContainer}>
           {labels.map((label, index) => (
@@ -64,7 +64,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
               key={index}
               style={[
                 styles.label,
-                (index + 1 === currentStep) && styles.activeLabel,
+                index + 1 === currentStep && styles.activeLabel,
               ]}
               numberOfLines={1}
             >
@@ -87,34 +87,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   stepCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceElevated,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
   },
   activeCircle: {
-    borderColor: colors.secondary,
-    borderWidth: 2,
-    backgroundColor: colors.surface,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   completedCircle: {
-    backgroundColor: colors.secondary,
     borderColor: colors.secondary,
+    backgroundColor: colors.goldTint,
   },
   stepText: {
     fontFamily: typography.bodySemiBold,
     fontSize: 12,
-    color: colors.textSecondary,
-  },
-  completedText: {
-    color: colors.primaryDark,
+    color: colors.textMuted,
   },
   activeText: {
-    color: colors.secondary,
+    color: colors.white,
+  },
+  completedText: {
+    color: colors.goldText,
   },
   line: {
     flex: 1,
@@ -128,17 +127,15 @@ const styles = StyleSheet.create({
   labelsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   label: {
-    flex: 1,
-    textAlign: 'center',
     fontFamily: typography.body,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
   },
   activeLabel: {
-    color: colors.secondary,
     fontFamily: typography.bodySemiBold,
+    color: colors.primary,
   },
 });

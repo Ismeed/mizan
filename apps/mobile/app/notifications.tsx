@@ -166,9 +166,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(201,168,76,0.10)',
+    backgroundColor: colors.goldTint,
     borderWidth: 1,
-    borderColor: 'rgba(201,168,76,0.25)',
+    borderColor: colors.borderGold,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.md,
@@ -177,12 +177,12 @@ const styles = StyleSheet.create({
   unreadText: {
     fontFamily: typography.bodySemiBold,
     fontSize: 13,
-    color: colors.secondary,
+    color: colors.goldText,
   },
   markAllText: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 13,
-    color: colors.secondary,
+    fontSize: 12,
+    color: colors.primary,
   },
   list: {
     gap: spacing.sm,
@@ -198,8 +198,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   cardUnread: {
-    borderColor: 'rgba(201,168,76,0.35)',
-    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderGold,
+    backgroundColor: colors.cream,
   },
   iconBg: {
     width: 44,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
-    color: colors.white,
+    color: colors.textPrimary,
     marginRight: 6,
   },
   unreadDot: {
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontFamily: typography.headingMedium,
     fontSize: 18,
-    color: colors.white,
+    color: colors.textPrimary,
   },
   emptyBody: {
     fontFamily: typography.body,

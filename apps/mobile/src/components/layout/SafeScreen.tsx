@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ViewStyle, StyleSheet, View, Platform, useWindowDimensions, Keyboard } from 'react-native';
+import { ViewStyle, StyleSheet, View, Platform, useWindowDimensions, Keyboard, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../constants/colors';
 
@@ -8,6 +8,7 @@ interface SafeScreenProps {
   style?: ViewStyle;
   edges?: readonly ('top' | 'right' | 'bottom' | 'left')[];
   withBottomTabBar?: boolean;
+  statusBarStyle?: 'dark-content' | 'light-content';
 }
 
 export const SafeScreen: React.FC<SafeScreenProps> = ({
@@ -15,6 +16,7 @@ export const SafeScreen: React.FC<SafeScreenProps> = ({
   style,
   edges = ['top', 'bottom', 'left', 'right'],
   withBottomTabBar = false,
+  statusBarStyle = 'dark-content',
 }) => {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -37,13 +39,12 @@ export const SafeScreen: React.FC<SafeScreenProps> = ({
     };
   }, []);
 
-  // Guarantee comfortable bottom padding above native navigation bars / gesture indicators
   const minBottomPadding = Platform.OS === 'android' ? Math.max(insets.bottom, 16) : Math.max(insets.bottom, 12);
 
   const effectiveBottomPadding = isKeyboardVisible
     ? 0
     : withBottomTabBar
-    ? (Platform.OS === 'ios' ? 88 : 72)
+    ? (Platform.OS === 'ios' ? 92 : 76)
     : edges.includes('bottom')
     ? minBottomPadding
     : 0;
@@ -57,6 +58,11 @@ export const SafeScreen: React.FC<SafeScreenProps> = ({
 
   return (
     <View style={[styles.container, paddingStyle, style]}>
+      <StatusBar
+        barStyle={statusBarStyle}
+        backgroundColor={colors.background}
+        translucent={false}
+      />
       <View style={[styles.innerContainer, isTablet && styles.tabletMaxWidth]}>
         {children}
       </View>

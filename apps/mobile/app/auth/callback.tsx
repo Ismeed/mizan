@@ -92,12 +92,12 @@ export default function OAuthCallbackScreen() {
   }, []);
 
   return (
-    <LinearGradient colors={['#0A1F14', '#0D2B1A', '#0F3320']} style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.inner}>
-        <ActivityIndicator size="large" color={colors.secondary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.text}>{statusText}</Text>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: colors.background,
   },
   inner: {
     alignItems: 'center',
@@ -113,7 +114,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   text: {
-    color: colors.white,
+    color: colors.textPrimary,
     fontFamily: typography.bodySemiBold,
     fontSize: 15,
     textAlign: 'center',

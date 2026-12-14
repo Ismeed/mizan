@@ -41,12 +41,12 @@ export const Avatar: React.FC<AvatarProps> = ({ name, imageUrl, size = 40, style
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
   },
   image: {
     width: '100%',
@@ -54,6 +54,6 @@ const styles = StyleSheet.create({
   },
   initials: {
     fontFamily: typography.bodySemiBold,
-    color: colors.white,
+    color: colors.secondaryLight,
   },
 });

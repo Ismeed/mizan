@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Header } from '../../src/components/layout/Header';
+import { MizanIcon, MizanIconName } from '../../src/components/ui/MizanIcon';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
@@ -14,6 +15,11 @@ import {
 } from '../../src/data/islamicLibrary';
 
 type SectionTab = 'quran' | 'hadith' | 'adhkar';
+
+const RING_SIZE = 44;
+const STROKE_W = 3.5;
+const RADIUS = (RING_SIZE - STROKE_W) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function ScriptureScreen() {
   const router = useRouter();
@@ -50,13 +56,13 @@ export default function ScriptureScreen() {
     <SafeScreen edges={['top', 'left', 'right']}>
       <Header title="Scripture & Adhkar" showBack={false} />
 
-      {/* Minimalist 3-Segment Control */}
+      {/* Crisp Elevated Pill Segment Switcher */}
       <View style={styles.segmentWrap}>
         {(
           [
-            { id: 'quran', label: "Qur'an", icon: 'book-outline' },
-            { id: 'hadith', label: 'Hadith', icon: 'ribbon-outline' },
-            { id: 'adhkar', label: 'Adhkar', icon: 'moon-outline' },
+            { id: 'quran', label: "Qur'an", icon: 'quran' as MizanIconName },
+            { id: 'hadith', label: 'Hadith', icon: 'hadith' as MizanIconName },
+            { id: 'adhkar', label: 'Adhkar', icon: 'adhkar' as MizanIconName },
           ] as const
         ).map((item) => {
           const active = activeTab === item.id;
@@ -67,10 +73,12 @@ export default function ScriptureScreen() {
               onPress={() => setActiveTab(item.id)}
               activeOpacity={0.8}
             >
-              <Ionicons
+              <MizanIcon
                 name={item.icon}
-                size={15}
-                color={active ? colors.primaryDark : colors.textMuted}
+                size={16}
+                color={active ? colors.white : colors.textMuted}
+                accentColor={active ? colors.secondaryLight : colors.secondary}
+                duotone={active}
               />
               <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
                 {item.label}
@@ -107,11 +115,11 @@ export default function ScriptureScreen() {
               <TouchableOpacity
                 style={styles.aiLinkBtn}
                 onPress={() => askAI(verse.aiPrompt)}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
               >
-                <Ionicons name="sparkles" size={14} color={colors.secondary} />
+                <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
                 <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
-                <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+                <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
               </TouchableOpacity>
             </View>
           ))}
@@ -138,11 +146,11 @@ export default function ScriptureScreen() {
               <TouchableOpacity
                 style={styles.aiLinkBtn}
                 onPress={() => askAI(hadith.aiPrompt)}
-                activeOpacity={0.75}
+                activeOpacity={0.8}
               >
-                <Ionicons name="sparkles" size={14} color={colors.secondary} />
+                <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
                 <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
-                <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+                <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
               </TouchableOpacity>
             </View>
           ))}
@@ -152,7 +160,8 @@ export default function ScriptureScreen() {
           ADHKAR_COLLECTION.map((dhikr) => {
             const current = counts[dhikr.id] ?? 0;
             const completed = current >= dhikr.targetCount;
-            const progressPct = Math.min(100, Math.round((current / dhikr.targetCount) * 100));
+            const ratio = Math.min(1, current / dhikr.targetCount);
+            const dashOffset = CIRCUMFERENCE * (1 - ratio);
 
             return (
               <View key={dhikr.id} style={styles.card}>
@@ -172,25 +181,53 @@ export default function ScriptureScreen() {
                 <Text style={styles.translitText}>{dhikr.transliteration}</Text>
                 <Text style={styles.translationText}>{dhikr.translation}</Text>
 
-                {/* Progress bar */}
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
-                </View>
-
-                <View style={styles.dhikrFooter}>
+                <View style={styles.tasbihRow}>
                   <TouchableOpacity
-                    style={[styles.countBtn, completed && styles.countBtnDone]}
+                    style={[styles.tasbihBtn, completed && styles.tasbihBtnDone]}
                     onPress={() => incrementDhikr(dhikr.id, dhikr.targetCount)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons
-                      name={completed ? 'checkmark-circle' : 'add-circle-outline'}
-                      size={18}
-                      color={completed ? colors.primaryDark : colors.secondary}
-                    />
-                    <Text style={[styles.countBtnText, completed && styles.countBtnTextDone]}>
-                      {completed ? `Completed (${dhikr.targetCount})` : `Tap Dhikr · ${current} / ${dhikr.targetCount}`}
-                    </Text>
+                    <View style={styles.ringWrap}>
+                      <Svg width={RING_SIZE} height={RING_SIZE}>
+                        <Circle
+                          cx={RING_SIZE / 2}
+                          cy={RING_SIZE / 2}
+                          r={RADIUS}
+                          stroke={completed ? 'rgba(255,255,255,0.28)' : colors.border}
+                          strokeWidth={STROKE_W}
+                          fill="none"
+                        />
+                        <Circle
+                          cx={RING_SIZE / 2}
+                          cy={RING_SIZE / 2}
+                          r={RADIUS}
+                          stroke={completed ? colors.secondaryLight : colors.secondary}
+                          strokeWidth={STROKE_W}
+                          strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+                          strokeDashoffset={dashOffset}
+                          strokeLinecap="round"
+                          transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+                          fill="none"
+                        />
+                      </Svg>
+                      <View style={styles.ringCenterIcon}>
+                        <MizanIcon
+                          name={completed ? 'check' : 'tasbih'}
+                          size={16}
+                          color={completed ? colors.white : colors.primary}
+                          accentColor={colors.secondary}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.tasbihText, completed && styles.tasbihTextDone]}>
+                        {completed ? 'Completed Alhamdulillah' : 'Tap to Count Dhikr'}
+                      </Text>
+                      <Text style={[styles.tasbihCountSub, completed && styles.tasbihCountSubDone]}>
+                        {current} / {dhikr.targetCount} recitations
+                      </Text>
+                    </View>
                   </TouchableOpacity>
 
                   {current > 0 && (
@@ -199,19 +236,19 @@ export default function ScriptureScreen() {
                       onPress={() => resetDhikr(dhikr.id)}
                       accessibilityLabel="Reset counter"
                     >
-                      <Ionicons name="refresh" size={16} color={colors.textMuted} />
+                      <MizanIcon name="refresh" size={18} color={colors.textMuted} />
                     </TouchableOpacity>
                   )}
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.aiLinkBtn, { marginTop: 12 }]}
+                  style={styles.aiLinkBtn}
                   onPress={() => askAI(dhikr.aiPrompt)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.8}
                 >
-                  <Ionicons name="sparkles" size={14} color={colors.secondary} />
-                  <Text style={styles.aiLinkText}>Virtue &amp; Explanation with MIZAN AI</Text>
-                  <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+                  <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
+                  <Text style={styles.aiLinkText}>Virtue &amp; Explanation</Text>
+                  <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
                 </TouchableOpacity>
               </View>
             );
@@ -224,11 +261,11 @@ export default function ScriptureScreen() {
 const styles = StyleSheet.create({
   segmentWrap: {
     flexDirection: 'row',
-    marginHorizontal: spacing.md,
-    marginTop: spacing.xs,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
     marginBottom: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: borderRadius.full,
     padding: 4,
     borderWidth: 1,
     borderColor: colors.border,
@@ -240,10 +277,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 10,
-    borderRadius: borderRadius.md,
+    borderRadius: borderRadius.full,
   },
   segmentBtnActive: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 3,
   },
   segmentText: {
     fontFamily: typography.bodySemiBold,
@@ -251,40 +293,49 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   segmentTextActive: {
-    color: colors.primaryDark,
+    color: colors.white,
   },
+
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
+    padding: spacing.lg,
+    paddingBottom: 110,
     gap: spacing.md,
   },
+
   card: {
     backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
   },
   cardTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.sm,
-    gap: 8,
+    gap: spacing.sm,
   },
   pill: {
-    backgroundColor: colors.secondary + '1A',
+    backgroundColor: colors.goldTint,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
   },
   pillText: {
     fontFamily: typography.bodySemiBold,
     fontSize: 11,
-    color: colors.secondary,
+    color: colors.goldText,
   },
   topicText: {
     fontFamily: typography.body,
@@ -295,97 +346,115 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: typography.headingMedium,
-    fontSize: 16,
-    color: colors.white,
+    fontSize: 17,
+    color: colors.textPrimary,
     marginBottom: spacing.sm,
   },
   arabicBox: {
-    backgroundColor: colors.background,
-    borderRadius: borderRadius.md,
+    backgroundColor: colors.cream,
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderRightWidth: 3,
+    borderRightWidth: 3.5,
     borderRightColor: colors.secondary,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    marginBottom: spacing.sm,
   },
   arabicText: {
-    fontSize: 20,
-    lineHeight: 34,
-    color: colors.white,
+    fontSize: 22,
+    lineHeight: 38,
+    color: colors.textPrimary,
     textAlign: 'right',
-    writingDirection: 'rtl',
   },
   translitText: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 12.5,
-    color: colors.secondary,
+    fontSize: 13.5,
+    color: colors.goldText,
     marginBottom: 4,
   },
   translationText: {
     fontFamily: typography.body,
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     color: colors.textSecondary,
     marginBottom: spacing.md,
   },
+
+  tasbihRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: spacing.md,
+  },
+  tasbihBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1.2,
+    borderColor: colors.border,
+    borderRadius: borderRadius.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  tasbihBtnDone: {
+    backgroundColor: colors.success,
+    borderColor: colors.success,
+  },
+  ringWrap: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringCenterIcon: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tasbihText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+  },
+  tasbihTextDone: {
+    color: colors.white,
+  },
+  tasbihCountSub: {
+    fontFamily: typography.body,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  tasbihCountSubDone: {
+    color: 'rgba(255,255,255,0.85)',
+  },
+  resetBtn: {
+    width: 48,
+    height: 62,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   aiLinkBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingTop: spacing.xs,
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.full,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    alignSelf: 'flex-start',
   },
   aiLinkText: {
     fontFamily: typography.bodySemiBold,
     fontSize: 12.5,
-    color: colors.secondary,
-  },
-  progressTrack: {
-    height: 4,
-    backgroundColor: colors.background,
-    borderRadius: 2,
-    overflow: 'hidden',
-    marginBottom: spacing.sm,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: colors.secondary,
-  },
-  dhikrFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  countBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.secondary + '55',
-  },
-  countBtnDone: {
-    backgroundColor: colors.secondary,
-    borderColor: colors.secondary,
-  },
-  countBtnText: {
-    fontFamily: typography.bodySemiBold,
-    fontSize: 13,
-    color: colors.secondary,
-  },
-  countBtnTextDone: {
-    color: colors.primaryDark,
-  },
-  resetBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.surfaceElevated,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
+    color: colors.white,
   },
 });

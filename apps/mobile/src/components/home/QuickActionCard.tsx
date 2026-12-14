@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MizanIcon, MizanIconName } from '../ui/MizanIcon';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing, borderRadius } from '../../constants/spacing';
@@ -9,7 +9,7 @@ import { Card } from '../ui/Card';
 interface QuickActionCardProps {
   title: string;
   description: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: MizanIconName;
   onPress: () => void;
 }
 
@@ -23,13 +23,13 @@ export const QuickActionCard: React.FC<QuickActionCardProps> = ({
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={styles.container}>
       <Card style={styles.card} withGoldBorder>
         <View style={styles.iconContainer}>
-          <Ionicons name={icon} size={28} color={colors.secondary} />
+          <MizanIcon name={icon} size={24} color={colors.primary} accentColor={colors.secondary} duotone />
         </View>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.description}>{description}</Text>
         <View style={styles.footer}>
           <Text style={styles.actionText}>Calculate</Text>
-          <Ionicons name="arrow-forward" size={16} color={colors.secondary} />
+          <MizanIcon name="arrow-right" size={16} color={colors.goldText} />
         </View>
       </Card>
     </TouchableOpacity>
@@ -47,10 +47,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: colors.emeraldTint,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.sm,
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: typography.headingMedium,
     fontSize: 16,
-    color: colors.white,
+    color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
   description: {
@@ -73,8 +73,8 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontFamily: typography.bodySemiBold,
-    fontSize: 14,
-    color: colors.secondary,
+    fontSize: 13,
+    color: colors.goldText,
     marginRight: spacing.xs,
   },
 });

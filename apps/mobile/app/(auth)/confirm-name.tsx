@@ -90,177 +90,173 @@ export default function ConfirmNameScreen() {
   };
 
   return (
-    <LinearGradient colors={['#0A1F14', '#0D2B1A', '#0F3320']} style={styles.gradient}>
-      <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.safe}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <ScrollView
-            contentContainerStyle={styles.container}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Brand */}
-            <View style={styles.brand}>
-              <Logo size={64} showText={false} />
-              <Text style={styles.welcome}>Welcome to MIZAN</Text>
-              <Text style={styles.subtext}>
-                We use your name for greetings, reports,{'\n'}
-                notifications, and personalised experiences.
-              </Text>
-            </View>
+          <View style={styles.brand}>
+            <Logo size={64} showText={false} markVariant="emerald" />
+            <Text style={styles.welcome}>Welcome to MIZAN</Text>
+            <Text style={styles.subtext}>
+              We use your name for greetings, reports,{'\n'}
+              notifications, and personalised experiences.
+            </Text>
+          </View>
 
-            {/* Card */}
-            <View style={styles.card}>
-              <Text style={styles.cardLabel}>Confirm Your Name</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Confirm Your Name</Text>
 
-              {(localError ?? error) ? (
-                <View style={styles.errorBox}>
-                  <Text style={styles.errorText}>{localError ?? error}</Text>
-                </View>
-              ) : null}
+            {(localError ?? error) ? (
+              <View style={styles.errorBox}>
+                <Text style={styles.errorText}>{localError ?? error}</Text>
+              </View>
+            ) : null}
 
-              {/* Read-only Google Email Badge */}
-              {email ? (
-                <View style={styles.emailBadge}>
-                  <Ionicons name="mail-outline" size={14} color={colors.secondary} />
-                  <Text style={styles.emailBadgeText}>{email}</Text>
-                  <Text style={styles.verifiedText}>Verified</Text>
-                </View>
-              ) : null}
+            {email ? (
+              <View style={styles.emailBadge}>
+                <Ionicons name="mail-outline" size={14} color={colors.goldText} />
+                <Text style={styles.emailBadgeText}>{email}</Text>
+                <Text style={styles.verifiedText}>Verified</Text>
+              </View>
+            ) : null}
 
-              <View style={styles.fieldGap} />
+            <View style={styles.fieldGap} />
 
-              {/* First Name (Editable) */}
-              <Input
-                label="First Name"
-                value={firstName}
-                onChangeText={(v) => { setFirstName(v); setLocalError(null); }}
-                placeholder="e.g. Muhammad"
-                autoCapitalize="words"
-                returnKeyType="next"
-                onSubmitEditing={() => surnameRef.current?.focus()}
-              />
+            <Input
+              label="First Name"
+              value={firstName}
+              onChangeText={(v) => { setFirstName(v); setLocalError(null); }}
+              placeholder="e.g. Muhammad"
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => surnameRef.current?.focus()}
+            />
 
-              <View style={styles.fieldGap} />
+            <View style={styles.fieldGap} />
 
-              {/* Surname (Editable) */}
-              <Input
-                label="Surname"
-                value={surname}
-                onChangeText={(v) => { setSurname(v); setLocalError(null); }}
-                placeholder="e.g. Ibrahim"
-                autoCapitalize="words"
-                returnKeyType="done"
-                onSubmitEditing={handleContinue}
-              />
+            <Input
+              label="Surname"
+              value={surname}
+              onChangeText={(v) => { setSurname(v); setLocalError(null); }}
+              placeholder="e.g. Ibrahim"
+              autoCapitalize="words"
+              returnKeyType="done"
+              onSubmitEditing={handleContinue}
+            />
 
-              <Text style={styles.hint}>
-                You can update this later in Profile Settings.
-              </Text>
+            <Text style={styles.hint}>
+              You can update this later in Profile Settings.
+            </Text>
 
-              <Button
-                title="Continue"
-                onPress={handleContinue}
-                loading={isLoading}
-                style={styles.continueBtn}
-              />
-            </View>
-
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeScreen>
-    </LinearGradient>
+            <Button
+              title="Continue"
+              onPress={handleContinue}
+              loading={isLoading}
+              style={styles.continueBtn}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  gradient: { flex: 1 },
-  safe:     { flex: 1, backgroundColor: 'transparent' },
+  safe: { flex: 1, backgroundColor: colors.background },
   container: {
     paddingHorizontal: spacing.lg,
-    paddingTop:        spacing.xxl,
-    paddingBottom:     spacing.xxl,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xxl,
   },
   brand: {
-    alignItems:   'center',
+    alignItems: 'center',
     marginBottom: spacing.xxl,
   },
   welcome: {
-    fontFamily:   typography.heading,
-    fontSize:     26,
-    color:        colors.white,
-    marginTop:    spacing.lg,
+    fontFamily: typography.heading,
+    fontSize: 26,
+    color: colors.textPrimary,
+    marginTop: spacing.lg,
     marginBottom: spacing.sm,
-    textAlign:    'center',
+    textAlign: 'center',
   },
   subtext: {
     fontFamily: typography.body,
-    fontSize:   14,
-    color:      colors.textSecondary,
-    textAlign:  'center',
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
     lineHeight: 22,
   },
   card: {
-    backgroundColor: 'rgba(15,45,25,0.7)',
-    borderRadius:    borderRadius.xl ?? 20,
-    borderWidth:     1,
-    borderColor:     colors.border,
-    padding:         spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 16,
+    elevation: 3,
   },
   cardLabel: {
-    fontFamily:   typography.bodySemiBold,
-    fontSize:     13,
-    color:        colors.textMuted,
+    fontFamily: typography.bodyBold,
+    fontSize: 12,
+    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.md,
   },
   emailBadge: {
-    flexDirection:   'row',
-    alignItems:      'center',
-    gap:             spacing.xs,
-    backgroundColor: 'rgba(201,168,76,0.1)',
-    borderRadius:    borderRadius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.goldTint,
+    borderRadius: borderRadius.md,
     paddingVertical: 8,
     paddingHorizontal: spacing.md,
-    borderWidth:     1,
-    borderColor:     'rgba(201,168,76,0.25)',
-    marginBottom:    spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    marginBottom: spacing.xs,
   },
   emailBadgeText: {
-    flex:       1,
+    flex: 1,
     fontFamily: typography.bodySemiBold,
-    fontSize:   13,
-    color:      colors.secondary,
+    fontSize: 13,
+    color: colors.goldText,
   },
   verifiedText: {
-    fontFamily: typography.body,
-    fontSize:   11,
-    color:      colors.textMuted,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 11,
+    color: colors.success,
   },
   fieldGap: { height: spacing.sm },
   errorBox: {
-    backgroundColor: 'rgba(127,29,29,0.35)',
-    borderWidth:    1,
-    borderColor:    '#7F1D1D',
-    padding:        spacing.sm,
-    borderRadius:   borderRadius.sm,
-    marginBottom:   spacing.md,
+    backgroundColor: colors.errorTint,
+    borderWidth: 1,
+    borderColor: colors.error,
+    padding: spacing.sm,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.md,
   },
   errorText: {
     fontFamily: typography.body,
-    fontSize:   13,
-    color:      '#F87171',
+    fontSize: 13,
+    color: colors.error,
   },
   hint: {
-    fontFamily:  typography.body,
-    fontSize:    12,
-    color:       colors.textMuted,
-    marginTop:   spacing.md,
+    fontFamily: typography.body,
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: spacing.md,
     marginBottom: spacing.lg,
-    textAlign:   'center',
+    textAlign: 'center',
   },
   continueBtn: { marginTop: 2 },
 });
