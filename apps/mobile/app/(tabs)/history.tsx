@@ -133,20 +133,20 @@ export default function HistoryTab() {
     <View style={styles.emptyContainer}>
       <Ionicons name="time-outline" size={64} color={colors.textMuted} />
       <Text style={styles.emptyText}>No calculations yet</Text>
-      <Text style={styles.emptySubtext}>Your saved zakat and inheritance calculations will appear here.</Text>
+      <Text style={styles.emptySubtext}>Your saved Zakat calculations and PDF reports will appear here.</Text>
     </View>
   );
 
   return (
     <SafeScreen withBottomTabBar edges={['top', 'left', 'right']}>
-      <Header title="Calculation History" showBack={false} />
+      <Header title="Zakat History" showBack={false} />
       
       <View style={styles.headerContainer}>
         <View style={styles.searchContainer}>
           <Ionicons name="search" size={20} color={colors.textMuted} style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search history..."
+            placeholder="Search saved calculations..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -159,14 +159,14 @@ export default function HistoryTab() {
         </View>
         
         <View style={styles.filterContainer}>
-          {(['all', 'zakat', 'inheritance'] as FilterType[]).map(f => (
+          {(['all', 'zakat'] as FilterType[]).map(f => (
             <TouchableOpacity
               key={f}
               style={[styles.filterChip, filter === f && styles.filterChipActive]}
               onPress={() => setFilter(f)}
             >
               <Text style={[styles.filterText, filter === f && styles.filterTextActive]}>
-                {f.charAt(0).toUpperCase() + f.slice(1)}
+                {f === 'all' ? 'All' : 'Zakat'}
               </Text>
             </TouchableOpacity>
           ))}

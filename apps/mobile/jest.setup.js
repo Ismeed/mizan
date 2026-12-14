@@ -33,3 +33,10 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 jest.mock('react-native-url-polyfill/auto', () => ({}));
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: {
+    expoConfig: { hostUri: 'localhost:8081' },
+  },
+}));

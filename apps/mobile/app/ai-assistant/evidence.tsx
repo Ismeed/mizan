@@ -13,42 +13,61 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { aiService } from '../../src/services/ai.service';
+
 export default function AIEvidenceScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  const evidenceId = (params.evidenceId as string) || 'QURAN-004-011-011';
+  const evidenceId = (params.evidenceId as string) || 'ZAKAT-AT-TAWBAH-103';
   const evidenceType = (params.evidenceType as string) || 'QURAN';
-  const canonicalRef = (params.canonicalReference as string) || 'Surah An-Nisa (4:11)';
-  const madhhab = (params.madhhab as string) || 'HANAFI';
-  const ruleId = (params.ruleId as string) || 'MIRATH-FIXED_SHARE-CHILDREN-001';
+  const canonicalRef = (params.canonicalReference as string) || 'Surah At-Tawbah (9:103)';
+  const madhhab = (params.madhhab as string) || 'MALIKI';
+  const ruleId = (params.ruleId as string) || 'ZAKAT-STANDARD-2_5';
+  const arabicText =
+    (params.arabicText as string) ||
+    'خُذْ مِنْ أَمْوَالِهِمْ صَدَقَةً تُطَهِّرُهُمْ وَتُزَكِّيهِم بِهَا';
+  const translationText =
+    (params.translationText as string) ||
+    '"Take, [O, Muhammad], from their wealth a charity by which you purify them and cause them increase..."';
+  const explanationText =
+    (params.explanation as string) ||
+    'Determines Zakat eligibility, Nisab threshold, and 2.5% (1/40th) calculation rules under Islamic Shariah.';
 
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([
     {
       role: 'assistant',
-      content: `Assalamu Alaikum! This reference (${canonicalRef}) was used to support the rule [${ruleId}] in your calculation under the ${madhhab} madhhab. How can I assist you in understanding this evidence?`,
+      content: `Assalamu Alaikum! This ${evidenceType.toLowerCase()} reference (${canonicalRef}) supports rule [${ruleId}] under the ${madhhab} madhhab. Ask anything about this citation or how it applies to your Zakat.`,
     },
   ]);
   const [loading, setLoading] = useState(false);
 
-  const handleSend = () => {
-    if (!question.trim()) return;
+  const handleSend = async () => {
+    if (!question.trim() || loading) return;
     const userMsg = question.trim();
     setMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
     setQuestion('');
     setLoading(true);
 
-    setTimeout(() => {
+    try {
+      const contextualPrompt = `Regarding ${canonicalRef} (${ruleId}, ${madhhab} madhhab): ${userMsg}`;
+      const res = await aiService.sendMessage(contextualPrompt, []);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: res.content },
+      ]);
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: `Regarding your question on "${userMsg}": Under the ${madhhab} school, this evidence establishes fixed Quranic shares (Fard) deterministically. The AI assistant strictly explains approved evidence and does not alter calculation results or invent rulings.`,
+          content: `This citation (${canonicalRef}) supports deterministic Zakat rulings under the ${madhhab} school. MIZAN AI strictly explains verified Qur'an and Hadith evidence without altering calculated amounts.`,
         },
       ]);
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -61,7 +80,7 @@ export default function AIEvidenceScreen() {
           <Ionicons name="arrow-back" size={24} color="#D4AF37" />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>AI Evidence Assistant</Text>
+          <Text style={styles.headerTitle}>AI Evidence &amp; Citation</Text>
 
         </View>
         <View style={styles.madhhabBadge}>
@@ -88,26 +107,20 @@ export default function AIEvidenceScreen() {
 
           {/* Arabic Text Display */}
           <View style={styles.arabicBox}>
-            <Text style={styles.arabicText}>
-              يُوصِيكُمُ اللَّهُ فِي أَوْلَادِكُمْ ۖ لِلذَّكَرِ مِثْلُ حَظِّ الْأُنثَيَيْنِ
-            </Text>
+            <Text style={styles.arabicText}>{arabicText}</Text>
           </View>
 
           {/* Approved Translation */}
           <View style={styles.translationBox}>
-            <Text style={styles.translationLabel}>Approved Translation (Sahih International):</Text>
-            <Text style={styles.translationText}>
-              "Allah instructs you concerning your children: for the male, what is equal to the share of two females..."
-            </Text>
+            <Text style={styles.translationLabel}>Approved Reference Text:</Text>
+            <Text style={styles.translationText}>{translationText}</Text>
           </View>
 
           {/* Applied Rule Context */}
           <View style={styles.ruleContextBox}>
             <Text style={styles.ruleContextLabel}>Linked Calculation Decision:</Text>
             <Text style={styles.ruleContextValue}>Rule: {ruleId}</Text>
-            <Text style={styles.ruleContextDesc}>
-              Determines fixed shares for children according to classical Islamic jurisprudence.
-            </Text>
+            <Text style={styles.ruleContextDesc}>{explanationText}</Text>
           </View>
         </View>
 

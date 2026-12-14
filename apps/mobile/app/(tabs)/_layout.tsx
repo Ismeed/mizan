@@ -46,7 +46,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="ai-assistant"
         options={{
-          title: 'AI Assistant',
+          title: 'MIZAN AI',
           tabBarIcon: ({ color, size }) => (
             <View style={styles.aiIconContainer}>
               <Ionicons name="sparkles" size={20} color={colors.primaryDark} />
@@ -57,9 +57,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="learn"
         options={{
-          title: 'Learn',
+          title: 'Scripture',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="book" size={size} color={color} />
+            <Ionicons name="book-outline" size={size} color={color} />
           ),
         }}
       />

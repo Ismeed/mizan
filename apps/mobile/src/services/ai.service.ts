@@ -49,54 +49,132 @@ export const aiService = {
   },
 
   /**
-   * Intelligent Islamic Jurisprudence & Complete App Navigation Engine
+   * Intelligent Islamic Jurisprudence & Complete App Knowledge Engine
    */
   getLiveKnowledgeResponse: (prompt: string): AIResponse => {
     const q = prompt.toLowerCase().trim();
 
+    // ── 0. Contextual Zakat Results Explanation ──────────────────────────────────
+    if (q.startsWith('explain my zakat calculation')) {
+      const madhhab = useSettingsStore.getState().madhhab;
+      return {
+        content: `Here is how your MIZAN Zakat calculation works under the **${madhhab}** school:\n\n1. **Net Zakatable Wealth:** Total declared zakatable assets minus immediate eligible short-term debts.\n2. **Nisab Check:** If your net wealth equals or exceeds the Nisab threshold (85g pure gold or 595g silver) and has been held for one lunar year (**Hawl**), Zakat becomes obligatory.\n3. **Standard Rate (2.5%):** Monetary wealth, cash, gold, silver, business inventory, and liquid investments are calculated at **1/40th (2.5%)**.\n4. **Agriculture & Livestock:** Crops follow **5% (irrigated)** or **10% (rain-fed)** rates upon harvest (Surah Al-An'am 6:141); livestock follows the prophetic bracket tables (*Due in kind*).\n\nTap **View explanation & references** on any category card in Results for its exact Qur'an and Hadith evidence.`,
+        sources: [
+          { source: 'Holy Quran', reference: 'Surah At-Tawbah (9:60, 9:103)' },
+          { source: 'Sahih al-Bukhari & Abu Dawud', reference: 'Bukhari 1454 · Abu Dawud 1573' },
+        ],
+      };
+    }
+
+    // ── 0b. Agriculture & Livestock Zakat ────────────────────────────────────────
+    if (q.includes('agriculture') || q.includes('harvest') || q.includes('crop') || q.includes('farm') || q.includes('ushr')) {
+      return {
+        content: "Zakat on Agricultural Produce (Ushr):\n\n• **Nisab:** 5 Awsuq (approx. 653 kg of staple crops/grain).\n• **10% (1/10th):** When irrigated naturally by rain, rivers, or springs.\n• **5% (1/20th):** When irrigated using artificial pumps, paid water, or labor.\n• **Timing:** Due immediately on the day of harvest (no lunar year Hawl required).",
+        sources: [
+          { source: 'Holy Quran', reference: "Surah Al-An'am (6:141)" },
+          { source: 'Sahih al-Bukhari', reference: 'Hadith 1483' },
+        ],
+      };
+    }
+
+    if (q.includes('livestock') || q.includes('camel') || q.includes('cattle') || q.includes('cow') || q.includes('sheep') || q.includes('goat')) {
+      return {
+        content: "Zakat on Livestock (An'am):\n\nLivestock grazed freely for the majority of the year (Sa'imah) for one lunar year above the Nisab is given **in kind (animals)** per authentic Prophetic tables:\n\n• **Camels:** Nisab starts at 5 camels (1 sheep/goat due for 5–9 camels).\n• **Cattle / Cows:** Nisab starts at 30 cattle (1 one-year-old calf Tabi').\n• **Sheep / Goats:** Nisab starts at 40 sheep/goats (1 sheep/goat due for 40–120).\n\nIn MIZAN's Zakat Results, livestock obligations are displayed as **Due in Kind** alongside the exact animal bracket.",
+        sources: [
+          { source: 'Sahih al-Bukhari', reference: 'Hadith 1454 (Book of Zakat)' },
+          { source: 'Sunan Abi Dawud', reference: 'Hadith 1567–1572' },
+        ],
+      };
+    }
+
+    // ── 0c. Qur'an, Hadith & Adhkar Library Prompts ──────────────────────────────
+    if (q.includes('ayat al-kursi') || q.includes('2:255') || q.includes('kursi')) {
+      return {
+        content: "**Ayat al-Kursi (Surah Al-Baqarah 2:255)** is the greatest verse in the Qur'an (Sahih Muslim 810). It affirms Allah's absolute oneness, eternal life (*Al-Hayy*), and complete sovereignty over all creation.\n\n**Recommended Times:**\n• After every obligatory prayer (promises Paradise between death and the next life — Sunan an-Nasa'i al-Kubra 9928).\n• Morning, evening, and before sleep for Allah's continuous protection.",
+        sources: [
+          { source: 'Holy Quran', reference: 'Surah Al-Baqarah (2:255)' },
+          { source: 'Sahih Muslim', reference: 'Hadith 810' },
+        ],
+      };
+    }
+
+    if (q.includes('9:103') || q.includes('purifies') || q.includes('9:60') || q.includes('2:267') || q.includes('2:261')) {
+      if (q.includes('9:60')) {
+        return {
+          content: "**Surah At-Tawbah (9:60)** defines the exact **8 rightful recipients of Zakat**:\n\n1. **Al-Fuqara** (The Poor)\n2. **Al-Masakin** (The Needy)\n3. **Al-'Amilina 'Alayha** (Zakat collectors/administrators)\n4. **Al-Mu'allafatu Qulubuhum** (Hearts to be reconciled)\n5. **Fi al-Riqab** (Freeing captives)\n6. **Al-Gharimin** (Burdened debtors)\n7. **Fi Sabilillah** (In the cause of Allah)\n8. **Ibn al-Sabil** (Stranded travelers)\n\nZakat may never be given to one's parents, children, or spouse.",
+          sources: [{ source: 'Holy Quran', reference: 'Surah At-Tawbah (9:60)' }],
+        };
+      }
+      return {
+        content: "In **Surah At-Tawbah (9:103)** and **Surah Al-Baqarah (2:261, 2:267)**, Allah commands giving from pure, lawful earnings (*Tayyibat*) to cleanse both the heart from greed and wealth from the rights of the poor.\n\nGiving Zakat brings **Barakah (blessing)** and spiritual purification — and as confirmed in **Sahih Muslim 2588**, charity never decreases true wealth.",
+        sources: [
+          { source: 'Holy Quran', reference: 'Surah At-Tawbah (9:103) · Al-Baqarah (2:261, 2:267)' },
+          { source: 'Sahih Muslim', reference: 'Hadith 2588' },
+        ],
+      };
+    }
+
+    if (
+      q.includes('adhkar') || q.includes('dhikr') || q.includes('tasbih') ||
+      q.includes('subhanallah') || q.includes('alhamdulillah') || q.includes('allahu akbar') ||
+      q.includes('istighfar') || q.includes('hasbiyallah') || q.includes('rizq')
+    ) {
+      return {
+        content: "**Daily Adhkar & Prophetic Remembrances:**\n\n• **After-Prayer Tasbih (33 · 33 · 34):** *SubhanAllah (33), Alhamdulillah (33), Allahu Akbar (34)* — wipes away sins even if like the foam of the sea (Sahih Muslim 597).\n• **Morning & Evening Shield:** *HasbiyAllahu la ilaha illa Huwa...* (×7) grants sufficiency against worries of this world and the next (Abu Dawud 5081).\n• **Morning Rizq Du'a:** Asking for *'Ilman Nafi'an, Rizqan Tayyiban, wa 'Amalan Mutaqabbalan* (Ibn Majah 925) aligns daily work with lawful blessing.\n• **Istighfar:** Constant repentance opens doors of provision and mercy (Surah Nuh 71:10-12).\n\nUse the **Scripture → Adhkar** tab in MIZAN with the built-in tap counter anytime!",
+        sources: [
+          { source: 'Sahih Muslim', reference: 'Hadith 597' },
+          { source: 'Sunan Abi Dawud & Ibn Majah', reference: 'Abu Dawud 5081 · Ibn Majah 925' },
+        ],
+      };
+    }
+
+    if (q.includes('hadith') || q.includes('niyyah') || q.includes('intention') || q.includes('2588') || q.includes('1395') || q.includes('five pillars')) {
+      return {
+        content: "Prophetic Foundations of Zakat & Worship:\n\n• **Niyyah (Sahih Bukhari 1):** Every act of Zakat must be accompanied by sincere intention for Allah at the time of setting aside or distributing it.\n• **Pillar of Islam (Sahih Bukhari 8):** Zakat stands alongside Salah as a foundational pillar.\n• **Barakah (Sahih Muslim 2588):** Giving charity never diminishes wealth.\n• **Social Justice (Sahih Bukhari 1395):** Zakat is collected from those above Nisab and returned to the poor and eligible categories locally.",
+        sources: [
+          { source: 'Sahih al-Bukhari', reference: 'Hadith 1, 8, 1395' },
+          { source: 'Sahih Muslim', reference: 'Hadith 2588' },
+        ],
+      };
+    }
+
     // ── 1. App Navigation, Features & User Guidance ──────────────────────────────
     if (
-      q.includes('app') || q.includes('guide') || q.includes('how to use') ||
+      q.includes('how to use') || q.includes('how do i calculate') ||
       q.includes('where is') || q.includes('where can i') || q.includes('navigate') ||
-      q.includes('lost') || q.includes('help me use') || q.includes('find') ||
+      q.includes('lost') || q.includes('help me use') ||
       q.includes('change currency') || q.includes('change madhhab') || q.includes('settings')
     ) {
-      if (q.includes('madhhab') || q.includes('school') || q.includes('hanafi') || q.includes('maliki') || q.includes('shafi') || q.includes('hanbali') || q.includes('jafari')) {
+      if (q.includes('madhhab') || q.includes('school')) {
         return {
-          content: "To change your **Madhhab** (School of Islamic Jurisprudence) in MIZAN:\n\n1. Tap the **Profile** icon in the bottom navigation bar.\n2. Tap **Islamic School (Madhhab)** under Preferences.\n3. Choose from **Hanafi, Maliki, Shafi'i, Hanbali, or Ja'fari**.\n\nMIZAN will instantly adjust all inheritance (Mirath) calculations and Nisab recommendations to align with your chosen Madhhab!",
+          content: "To change your **Madhhab** (School of Islamic Jurisprudence) in MIZAN:\n\n1. Tap **Profile** in the bottom bar.\n2. Tap **Madhhab Preference**.\n3. Choose **Maliki, Hanafi, Shafi'i, Hanbali, or Ja'fari**.\n\nMIZAN adjusts Zakat Nisab thresholds (Silver vs Gold) and jurisprudential notes to match your school.",
           sources: [{ source: 'MIZAN Platform', reference: 'Profile > Preferences > Madhhab' }]
         };
       }
       if (q.includes('currency') || q.includes('naira') || q.includes('dollar') || q.includes('symbol')) {
         return {
-          content: "To change your preferred **Currency** (NGN ₦, USD $, GBP £, EUR €, SAR, AED):\n\n1. Tap the **Profile** tab at the bottom right.\n2. Tap **Currency Preference**.\n3. Select your desired currency.\n\nAll Zakat values and estate distributions will automatically format in your selected currency.",
+          content: "To change your preferred **Currency** (NGN ₦, USD $, GBP £, EUR €, SAR, AED):\n\n1. Tap **Profile** at the bottom right.\n2. Tap **Default Currency**.\n3. Choose your currency.\n\nAll Zakat inputs, Nisab thresholds, and PDF reports format automatically in your selected currency.",
           sources: [{ source: 'MIZAN Platform', reference: 'Profile > Preferences > Currency' }]
         };
       }
       if (q.includes('history') || q.includes('saved') || q.includes('report') || q.includes('download')) {
         return {
-          content: "To view or download past **PDF Reports**:\n\n1. Tap the **History** tab (second icon from left in bottom bar).\n2. Toggle between **All, Inheritance, or Zakat** filters.\n3. Tap any saved calculation to view the complete breakdown or re-download the official PDF report.\n\nYou can also tap **Download PDF Report** directly at the end of any calculation!",
+          content: "To view or export past **Zakat PDF Reports**:\n\n1. Tap **History** in the bottom bar.\n2. Select any saved Zakat calculation to review the full breakdown or re-download its PDF report.",
           sources: [{ source: 'MIZAN Platform', reference: 'Bottom Tab > History' }]
         };
       }
-      if (q.includes('learn') || q.includes('article') || q.includes('faq') || q.includes('quran')) {
-        return {
-          content: "To explore MIZAN's educational library:\n\n1. Tap the **Learn** tab (book icon in bottom navigation bar).\n2. Explore featured Fiqh topics, Surah An-Nisa inheritance rules, Nisab cheat sheets, and expandable Shariah FAQs.",
-          sources: [{ source: 'MIZAN Platform', reference: 'Bottom Tab > Learn' }]
-        };
-      }
       return {
-        content: "Welcome to MIZAN! Here is your quick navigation guide:\n\n• 🏠 **Home Tab:** View live Nisab rates, recent calculations, and quick buttons to launch Mirath or Zakat calculators.\n• 🕌 **Inheritance Calculator:** Tap **Inheritance** on Home or Tab -> Step 1 (Estate & Debts) -> Step 2 (Select Heirs) -> Step 3 (Summary) -> Step 4 (Results & PDF Download).\n• 💰 **Zakat Calculator:** Tap **Zakat** on Home -> Select Asset Types (Cash, Gold, Business, Stocks) -> Input Values & Debts -> Instant 2.5% Result & PDF Export.\n• 📜 **History Tab:** Access all your saved calculation reports and re-download PDFs.\n• 📚 **Learn Tab:** Study Quranic verses, Hadith citations, and Madhhab comparison guides.\n• 👤 **Profile Tab:** Change your Madhhab (Hanafi/Maliki/Shafi'i/Hanbali/Ja'fari) and Currency (NGN, USD, GBP, etc.).",
-        sources: [{ source: 'MIZAN App Sitemap', reference: 'Full Feature Guide' }]
+        content: "Welcome to **MIZAN**! Here is your minimalist guide:\n\n• **Home & Zakat Calculator:** Tap **Calculate Zakat** -> Select Wealth Types (Cash, Gold/Silver, Business, Investments, Agriculture, Livestock) -> Enter amounts & debts -> View exact Zakat, Qur'an/Hadith citations, AI explanation & PDF export.\n• **Scripture (Qur'an, Hadith & Adhkar):** Read verified verses, Ahadith, and daily Adhkar with a built-in Tasbih counter.\n• **MIZAN AI:** Ask any question about Zakat rules, citations, Qur'an, Hadith, or Adhkar.\n• **History & Profile:** Revisit saved Zakat reports or switch Madhhab/Currency.\n• **Inheritance (Mirath):** Coming soon in an upcoming release.",
+        sources: [{ source: 'MIZAN App Guide', reference: 'Zakat-First Edition' }]
       };
     }
 
     // ── 2. Madhhab Fiqh Differences ──────────────────────────────────────────────
     if (q.includes('madhhab') || q.includes('school') || q.includes('hanafi') || q.includes('maliki') || q.includes('shafi') || q.includes('hanbali') || q.includes('jafari')) {
       return {
-        content: "Overview of key Madhhab differences in Financial Fiqh:\n\n1. **Hanafi School:**\n   • Zakat: Prefers Silver Nisab (595g) to include more givers; Zakat due on ALL gold/silver jewelry.\n   • Inheritance: Spouse excluded from Radd surplus; Al-Umariyyatan gives mother 1/3 of remainder.\n\n2. **Maliki School:**\n   • Zakat: Exempts personal daily gold ornaments worn by women.\n   • Inheritance: Spouse receives Radd surplus in later Maliki opinion; maternal grandmother not blocked by maternal grandfather.\n\n3. **Shafi'i School:**\n   • Zakat: Exempts customary personal jewelry; strict 1-lunar-year Hawl.\n   • Inheritance: Surplus goes to Bayt al-Mal (public treasury), no Radd to individuals.\n\n4. **Hanbali School:**\n   • Zakat: Exempts customary personal jewelry.\n   • Inheritance: Grandfather blocks brothers completely in classical position.\n\n5. **Ja'fari (Shia Ithna Ashari) School:**\n   • Inheritance: Wives inherit value of building, not land itself; 3 Classes of priority for heirs.\n\nYou can switch your active Madhhab anytime in **Profile > Preferences**!",
+        content: "Key Madhhab differences in **Zakat Fiqh**:\n\n1. **Hanafi:** Uses Silver Nisab (595g) as the protective lower threshold for the poor; Zakat due on all gold/silver jewelry (worn or stored).\n2. **Maliki:** Exempts customary personal gold jewelry worn regularly by women; livestock Zakat follows strict lunar Hawl.\n3. **Shafi'i:** Exempts customary personal jewelry; strict 1-lunar-year Hawl on accumulated savings.\n4. **Hanbali:** Exempts customary personal jewelry; deducts immediate debts when evaluating Nisab.\n5. **Ja'fari:** Gold & silver coins/bullion are zakatable alongside crops and livestock; 20% Khums applies to annual surplus savings.\n\nSwitch your active Madhhab anytime under **Profile → Madhhab Preference**.",
         sources: [
-          { source: 'Al-Fiqh \'ala al-Madhahib al-Arba\'ah', reference: 'Comparative Fiqh' },
+          { source: "Al-Fiqh 'ala al-Madhahib al-Arba'ah", reference: 'Book of Zakat' },
           { source: 'AAOIFI Shariah Standards', reference: 'Standard No. 35' }
         ]
       };
@@ -233,7 +311,7 @@ export const aiService = {
         };
       }
       return {
-        content: "Islamic Inheritance (Mirath / Faraid) Priority Order:\n\n1. **Estate Expenses:** First pay funeral expenses (Tajhiz), then clear all debts (Duyun).\n2. **Wasiyyah (Will):** Execute valid bequests to non-heirs up to maximum 1/3rd of remaining estate.\n3. **Primary Quranic Heirs (Fard):** Spouse, Parents, Daughters get fixed fractions (1/2, 1/4, 1/8, 2/3, 1/3, 1/6).\n4. **Residuary Heirs (Asabah):** Sons, Father, Brothers take the remaining balance.\n\nUse MIZAN's Inheritance Calculator in the app for an exact mathematical share breakdown tailored to your family structure.",
+        content: "Islamic Inheritance (Mirath / Faraid) Priority Order:\n\n1. **Estate Expenses:** First pay funeral expenses (Tajhiz), then clear all debts (Duyun).\n2. **Wasiyyah (Will):** Execute valid bequests to non-heirs up to maximum 1/3rd of remaining estate.\n3. **Primary Quranic Heirs (Fard):** Spouse, Parents, Daughters get fixed fractions (1/2, 1/4, 1/8, 2/3, 1/3, 1/6).\n4. **Residuary Heirs (Asabah):** Sons, Father, Brothers take the remaining balance.\n\n*Note:* The interactive Mirath calculator is **Coming Soon** in an upcoming MIZAN update — feel free to ask me any specific inheritance scenario here in the meantime!",
         sources: [
           { source: 'Holy Quran', reference: 'Surah An-Nisa (4:11-12, 4:176)' }
         ]
@@ -243,7 +321,7 @@ export const aiService = {
     // ── 11. Nisab General Calculation ────────────────────────────────────────────
     if (q.includes('nisab') || q.includes('threshold') || q.includes('how much zakat') || q.includes('calculate zakat')) {
       return {
-        content: "How to Calculate Your Zakat Step-by-Step:\n\n1. **Determine Nisab:** Compare your wealth against Gold Nisab (85g pure gold ≈ ₦1,025,000 / $1,100) or Silver Nisab (595g pure silver).\n2. **Sum Zakatable Assets:**\n   + Cash in Bank & Wallet\n   + Gold & Silver Value\n   + Trade Inventory & Business Cash\n   + Trading Stocks & Crypto\n   + Loans owed to you expected to be repaid\n3. **Deduct Immediate Debts:**\n   − Short-term debts due now\n4. **Apply 2.5% Rate:** If Net Total >= Nisab held for a lunar year (Hawl), multiply Net Total by **0.025 (2.5%)**.",
+        content: "How to Calculate Your Zakat Step-by-Step:\n\n1. **Determine Nisab:** Compare your wealth against Gold Nisab (85g pure gold) or Silver Nisab (595g pure silver — Hanafi protective threshold).\n2. **Sum Zakatable Assets:**\n   + Cash in Bank & Savings\n   + Gold & Silver Value\n   + Trade Inventory & Business Cash\n   + Liquid Stocks & Investments\n3. **Deduct Immediate Debts:**\n   − Short-term debts due now\n4. **Apply 2.5% Rate:** If Net Total >= Nisab held for a lunar year (Hawl), multiply Net Total by **0.025 (2.5%)**.",
         sources: [
           { source: 'Sahih Muslim', reference: 'Hadith 979' },
           { source: 'AAOIFI Shariah Standard No. 35', reference: 'Zakat Calculation' }
@@ -255,9 +333,9 @@ export const aiService = {
 
     if (lang === 'ar') {
       return {
-        content: `السلام عليكم ورحمة الله وبركاته!\n\nبخصوص سؤالك عن **"${prompt}"**:\n\nفي الشريعة الإسلامية، تُقيم جميع المعاملات المالية استناداً إلى أحكام القرآن الكريم، والسنة النبوية المطهرة، وإجماع المذاهب الفقهية المعتبرة (المالكي، الحنفي، الشافعي، الحنبلي، الجعفري).\n\n• 🕌 **المواريث:** يمكنك الانتقال إلى حاسبة المواريث من الشاشة الرئيسية لحساب التركة والأسهم الشرعية.\n• 💰 **الزكاة:** يمكنك حساب زكاة أموالك، ذهبك، وتجارتك بدقة ويسر.\n• 👤 **التفضيلات:** من شاشة الملف الشخصي يمكنك تغيير المذهب الفقهي والعملة.\n• 📜 **تقارير PDF:** يمكنك تحميل تقارير رسمية مفصلة للحسابات.\n\nتفضل بطرح أي سؤال محدد حول الآيات القرآنية، الأحاديث الشريفة، أو أحكام المذاهب الفقهية!`,
+        content: `السلام عليكم ورحمة الله وبركاته!\n\nبخصوص سؤالك عن **"${prompt}"**:\n\nفي الشريعة الإسلامية، تُقيم أحكام الزكاة والمعاملات استناداً إلى القرآن الكريم، والسنة النبوية المطهرة، وإجماع المذاهب الفقهية المعتبرة (المالكي، الحنفي، الشافعي، الحنبلي، الجعفري).\n\n• **حاسبة الزكاة:** احسب زكاة أموالك، ذهبك، تجارتك، وزروعك بدقة مع الأدلة الشرعية.\n• **القرآن والحديث والأذكار:** تصفح قسم النصوص والأذكار اليومية.\n• **المواريث:** قريباً بإذن الله.\n\nتفضل بطرح أي سؤال حول الزكاة أو القرآن أو الحديث أو الأذكار!`,
         sources: [
-          { source: 'القرآن الكريم', reference: 'سورة البقرة (2:275-282)' },
+          { source: 'القرآن الكريم', reference: 'سورة التوبة (9:60، 9:103)' },
           { source: 'قاعدة معارف ميزان الشرعية', reference: 'توجيهات فقهية معتمدة' }
         ]
       };
@@ -265,18 +343,18 @@ export const aiService = {
 
     if (lang === 'ha') {
       return {
-        content: `Assalamu Alaikum!\n\nGame da tambayarku a kan **"${prompt}"**:\n\nA Shari'ar Musulunci, ana gudanar da duk wani al'amari na dukiya bisa tanadin Al-Qur'ani mai girma, Sunnah ingantacciya, da matsaya ta Malaman Madhhabobi da aka sani (Maliki, Hanafi, Shafi'i, Hanbali, Ja'fari).\n\n• 🕌 **Gado (Mirath):** Shiga shafin Gado domin lissafa rabon gado daki-daki.\n• 💰 **Zakka:** Shiga shafin Zakka domin lissafa zakkarku ta 2.5% cikin sauƙi.\n• 👤 **Zaɓuɓɓuka:** Shiga Profail domin sauya Madhhab ko Kudin da kuke amfani da shi.\n• 📜 **Rahoton PDF:** Zaku iya fitar da cikakken rahoton lissafinku a takardar PDF.\n\nZaku iya yin kowace irin tambaya game da Aya, Hadisi, ko fatawar Fiqhu!`,
+        content: `Assalamu Alaikum!\n\nGame da tambayarku a kan **"${prompt}"**:\n\nA Shari'ar Musulunci, ana lissafin Zakka da ibadu bisa tanadin Al-Qur'ani mai girma, Sunnah ingantacciya, da Malaman Madhhabobi (Maliki, Hanafi, Shafi'i, Hanbali, Ja'fari).\n\n• **Zakka:** Shiga shafin Zakka domin lissafa zakkarku cikin sauƙi tare da ayoyi da hadisai.\n• **Al-Qur'ani, Hadisi & Adhkar:** Duba sashen Scripture domin karatu da tasbihi.\n• **Gado (Mirath):** Yana nan tafe nan ba da jimawa ba.\n\nYi kowace tambaya game da Zakka, Al-Qur'ani, Hadisi, ko Adhkar!`,
         sources: [
-          { source: 'Al-Qur\'ani Mai Girma', reference: 'Surah Al-Baqarah (2:275-282)' },
+          { source: "Al-Qur'ani Mai Girma", reference: 'Surah At-Tawbah (9:60, 9:103)' },
           { source: 'Cibiyar Ilimi Ta MIZAN', reference: 'Ingantacciyar Fatawa' }
         ]
       };
     }
 
     return {
-      content: `Assalamu Alaikum!\n\nRegarding your question on **"${prompt}"**:\n\nIn Islamic Shariah, all financial matters are evaluated based on Quranic principles, authentic Sunnah, and consensus (Ijma) of the recognized schools of Fiqh (Hanafi, Maliki, Shafi'i, Hanbali, Ja'fari).\n\n• 🕌 **Inheritance (Mirath):** Go to Home or tap Inheritance to run a 4-step calculation.\n• 💰 **Zakat:** Tap Zakat to calculate 2.5% on cash, gold, business, and investments.\n• 👤 **Preferences:** Go to Profile to switch your Madhhab or Currency.\n• 📜 **PDF Reports:** Download reports from the History tab or calculation results screen.\n\nPlease ask any specific question about Quranic verses, Hadith rulings, Madhhab positions, or how to navigate the app!`,
+      content: `Assalamu Alaikum!\n\nRegarding **"${prompt}"**:\n\nMIZAN guides you strictly using the Qur'an, authentic Sunnah, and classical Fiqh across all recognized Madhhabs (Maliki, Hanafi, Shafi'i, Hanbali, Ja'fari).\n\n• **Zakat Calculator:** Calculate Cash, Gold/Silver, Business, Investments, Agriculture & Livestock with full Qur'an & Hadith citations.\n• **Qur'an, Hadith & Adhkar:** Open the **Scripture** tab for curated verses, authentic Ahadith, and daily Adhkar counters.\n• **Inheritance (Mirath):** Coming soon.\n\nAsk me any specific question about Zakat rules, Nisab, a Surah/Hadith, or daily Adhkar!`,
       sources: [
-        { source: 'Holy Quran', reference: 'Surah Al-Baqarah (2:275-282)' },
+        { source: 'Holy Quran', reference: 'Surah At-Tawbah (9:60, 9:103)' },
         { source: 'MIZAN Shariah Knowledge Base', reference: 'Verified Guidance' }
       ]
     };

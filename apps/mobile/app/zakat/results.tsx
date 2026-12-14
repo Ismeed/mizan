@@ -52,7 +52,17 @@ function isLivestockCategory(id: string): boolean {
 }
 
 // ─── Category card ────────────────────────────────────────────────────────────
-function CategoryCard({ cat, currency }: { cat: CategoryResult; currency: string }) {
+function CategoryCard({
+  cat,
+  currency,
+  onAskAI,
+  onViewEvidence,
+}: {
+  cat: CategoryResult;
+  currency: string;
+  onAskAI: (cat: CategoryResult) => void;
+  onViewEvidence: (cat: CategoryResult) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
 
   const isLivestock = isLivestockCategory(cat.id);
@@ -132,6 +142,18 @@ function CategoryCard({ cat, currency }: { cat: CategoryResult; currency: string
               ))}
             </View>
           )}
+          <View style={catStyles.aiActionsRow}>
+            {cat.references.length > 0 && (
+              <TouchableOpacity style={catStyles.evidenceChip} onPress={() => onViewEvidence(cat)} activeOpacity={0.8}>
+                <Ionicons name="book-outline" size={13} color={colors.textSecondary} />
+                <Text style={catStyles.evidenceChipText}>Evidence Detail</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={catStyles.askAiChip} onPress={() => onAskAI(cat)} activeOpacity={0.8}>
+              <Ionicons name="sparkles" size={13} color={colors.primaryDark} />
+              <Text style={catStyles.askAiChipText}>Ask MIZAN AI</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
     </View>
@@ -163,6 +185,11 @@ const catStyles = StyleSheet.create({
   refBadgeText:  { fontSize: 10, fontWeight: '700', color: colors.secondary },
   refText:       { color: colors.textSecondary, fontSize: 12, lineHeight: 18, fontStyle: 'italic' },
   refSource:     { color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  aiActionsRow:  { flexDirection: 'row', gap: 8, marginTop: 14, flexWrap: 'wrap' },
+  evidenceChip:  { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  evidenceChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  askAiChip:     { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: colors.secondary },
+  askAiChipText: { color: colors.primaryDark, fontSize: 12, fontWeight: '700' },
 });
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
@@ -232,6 +259,43 @@ export default function ZakatResultsScreen() {
   const meetsNisab = netZakatableWealth >= nisabThreshold;
   const hasEligibleLivestock = categories.some(c => isLivestockCategory(c.id) && c.isEligible);
 
+  const handleExplainOverallAI = () => {
+    const catSummary = categories
+      .map(c => `${c.name} (${isLivestockCategory(c.id) ? 'Due in kind' : fmt(c.zakatDue, currency)})`)
+      .join(', ');
+    const prompt = `Explain my Zakat calculation (${madhhab} school): Declared ${fmt(totalDeclaredWealth, currency)}, Debts ${fmt(totalDebts, currency)}, Net Wealth ${fmt(netZakatableWealth, currency)}, Nisab ${fmt(nisabThreshold, currency)}, Total Zakat Due ${fmt(totalZakatDue, currency)}${catSummary ? `. Categories: ${catSummary}` : ''}. Include Qur'an & Hadith references.`;
+    router.push({
+      pathname: '/(tabs)/ai-assistant',
+      params: { message: prompt },
+    } as any);
+  };
+
+  const handleAskCategoryAI = (cat: CategoryResult) => {
+    const refSources = cat.references.map(r => r.source).join(', ');
+    const prompt = `Explain the Zakat ruling and references (${refSources || 'Quran & Sunnah'}) for ${cat.name} under the ${madhhab} school (Declared: ${isLivestockCategory(cat.id) ? 'Livestock' : fmt(cat.declared, currency)}, Rate: ${cat.rateLabel}).`;
+    router.push({
+      pathname: '/(tabs)/ai-assistant',
+      params: { message: prompt },
+    } as any);
+  };
+
+  const handleViewCategoryEvidence = (cat: CategoryResult) => {
+    const primaryRef = cat.references[0];
+    if (!primaryRef) return;
+    router.push({
+      pathname: '/ai-assistant/evidence',
+      params: {
+        evidenceId: `ZAKAT-${cat.id.toUpperCase()}`,
+        evidenceType: primaryRef.type === 'quran' ? 'QURAN' : 'HADITH',
+        canonicalReference: primaryRef.source,
+        translationText: primaryRef.text,
+        explanation: cat.explanation,
+        madhhab,
+        ruleId: `ZAKAT-${cat.id.toUpperCase()}-RULE`,
+      },
+    } as any);
+  };
+
   return (
     <SafeScreen edges={['top', 'bottom', 'left', 'right']}>
       <Header title="Zakat Results" />
@@ -293,6 +357,11 @@ export default function ZakatResultsScreen() {
             <Text style={styles.totalZakatLabel}>TOTAL ZAKAT DUE</Text>
             <Text style={styles.totalZakatValue}>{fmt(totalZakatDue, currency)}</Text>
           </View>
+
+          <TouchableOpacity style={styles.aiExplainBtn} onPress={handleExplainOverallAI} activeOpacity={0.85}>
+            <Ionicons name="sparkles" size={16} color={colors.primaryDark} />
+            <Text style={styles.aiExplainBtnText}>Explain My Zakat &amp; Citations with MIZAN AI</Text>
+          </TouchableOpacity>
         </View>
 
         {/* ── Category breakdown ── */}
@@ -300,7 +369,13 @@ export default function ZakatResultsScreen() {
           <>
             <Text style={styles.sectionHeading}>Breakdown by Wealth Category</Text>
             {categories.map(cat => (
-              <CategoryCard key={cat.id} cat={cat} currency={currency} />
+              <CategoryCard
+                key={cat.id}
+                cat={cat}
+                currency={currency}
+                onAskAI={handleAskCategoryAI}
+                onViewEvidence={handleViewCategoryEvidence}
+              />
             ))}
           </>
         )}
@@ -385,6 +460,11 @@ const styles = StyleSheet.create({
   },
   totalZakatLabel: { color: colors.secondary, fontSize: 11, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 4 },
   totalZakatValue: { color: colors.secondary, fontSize: 34, fontWeight: '900' },
+  aiExplainBtn: {
+    marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    backgroundColor: colors.secondary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14,
+  },
+  aiExplainBtnText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
 
   sectionHeading: { color: colors.textPrimary, fontSize: 17, fontWeight: '700', marginBottom: 12 },
 

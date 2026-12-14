@@ -17,12 +17,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useAI } from '../../src/hooks/useAI';
 
 const QUICK_PROMPTS = [
-  "How do I use this app?",
-  "What is the Nisab for gold?",
-  "Who inherits if a man leaves a wife and 2 daughters?",
-  "How do I change my Madhhab?",
-  "Is zakat due on a rented house?",
-  "Where can I find saved PDF reports?",
+  "What is the Nisab for gold and silver?",
+  "Who are the 8 recipients of Zakat (9:60)?",
+  "Is Zakat due on salary or rented property?",
+  "Explain Ayat al-Kursi (2:255)",
+  "Virtues of morning & after-prayer Adhkar",
+  "How do I calculate Zakat in MIZAN?",
 ];
 
 export default function AIAssistantScreen() {

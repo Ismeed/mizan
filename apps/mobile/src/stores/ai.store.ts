@@ -10,11 +10,14 @@ interface AIState {
   clearHistory: () => void;
 }
 
+const WELCOME_TEXT =
+  "Assalamu Alaikum! I am the MIZAN Islamic AI Assistant. Ask me anything about Zakat calculations, Nisab thresholds, Qur'an verses, authentic Hadith, or daily Adhkar.";
+
 export const useAIStore = create<AIState>((set) => ({
   messages: [
     {
       id: '1',
-      content: 'Assalamu alaikum! I am the MIZAN AI Assistant. How can I help you with Islamic finance today?',
+      content: WELCOME_TEXT,
       role: 'assistant',
       timestamp: new Date().toISOString(),
     }
@@ -28,7 +31,7 @@ export const useAIStore = create<AIState>((set) => ({
   clearHistory: () => set({ 
     messages: [{
       id: '1',
-      content: 'Assalamu alaikum! I am the MIZAN AI Assistant. How can I help you with Islamic finance today?',
+      content: WELCOME_TEXT,
       role: 'assistant',
       timestamp: new Date().toISOString(),
     }] 

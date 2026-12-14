@@ -1,322 +1,391 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeScreen } from '../../src/components/layout/SafeScreen';
 import { Header } from '../../src/components/layout/Header';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  QURAN_VERSES,
+  HADITH_COLLECTION,
+  ADHKAR_COLLECTION,
+} from '../../src/data/islamicLibrary';
 
-const TOPICS = [
-  { id: '1', title: 'Quran & Inheritance (Surah An-Nisa)', icon: 'book-outline' },
-  { id: '2', title: 'Understanding Zakat', icon: 'cash-outline' },
-  { id: '3', title: 'The 5 Pillars of Finance', icon: 'business-outline' },
-  { id: '4', title: 'Nisab Explained', icon: 'home-outline' },
-  { id: '5', title: 'Heir Priority Rules', icon: 'people-outline' },
-  { id: '6', title: 'Wasiyyah (Islamic Will)', icon: 'document-text-outline' },
-  { id: '7', title: 'Waqf & Endowments', icon: 'leaf-outline' },
-  { id: '8', title: 'Ask the Scholar', icon: 'help-circle-outline' },
-];
+type SectionTab = 'quran' | 'hadith' | 'adhkar';
 
-const FAQS = [
-  { q: 'Why does a son inherit twice a daughter\'s share?', a: 'In Islamic finance, men carry the financial responsibility to provide for the family (Nafaqah). Thus, their larger share balances their legal obligations.' },
-  { q: 'What is Nisab and how is it calculated?', a: 'Nisab is the minimum threshold of wealth a Muslim must hold for one lunar year before Zakat becomes due. It is equivalent to 85 grams of gold or 595 grams of silver.' },
-  { q: 'Can non-Muslims inherit from a Muslim?', a: 'According to classical Islamic jurisprudence, religious difference prevents automatic inheritance, but up to 1/3 of the estate can be gifted via Wasiyyah (Will).' },
-  { q: 'What is the difference between Zakat and Sadaqah?', a: 'Zakat is an obligatory alms-giving based on accumulated wealth, whereas Sadaqah is voluntary charity given at any time.' },
-  { q: 'What is Kaffarah?', a: 'Kaffarah is an expiation or penalty for breaking a major Islamic rule (e.g., breaking a fast intentionally). It often involves feeding the poor or fasting.' },
-  { q: 'Can I leave a will (Wasiyyah) in Islam?', a: 'Yes, you can bequeath up to 1/3 of your estate to non-heirs or charities. The remaining 2/3 must be distributed according to the fixed Islamic shares.' },
-];
-
-const AccordionItem = ({ question, answer }: { question: string; answer: string }) => {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <View style={styles.accordionContainer}>
-      <TouchableOpacity style={styles.accordionHeader} onPress={() => setExpanded(!expanded)}>
-        <Text style={styles.accordionQuestion}>{question}</Text>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.secondary} />
-      </TouchableOpacity>
-      {expanded && (
-        <View style={styles.accordionBody}>
-          <Text style={styles.accordionAnswer}>{answer}</Text>
-        </View>
-      )}
-    </View>
-  );
-};
-
-export default function LearnScreen() {
+export default function ScriptureScreen() {
   const router = useRouter();
+  const { tab } = useLocalSearchParams<{ tab?: SectionTab }>();
+  const [activeTab, setActiveTab] = useState<SectionTab>('quran');
+  const [counts, setCounts] = useState<Record<string, number>>({});
 
-  const handleAskAssistant = (message: string) => {
+  useEffect(() => {
+    if (tab === 'quran' || tab === 'hadith' || tab === 'adhkar') {
+      setActiveTab(tab);
+    }
+  }, [tab]);
+
+  const askAI = (message: string) => {
     router.push({
       pathname: '/(tabs)/ai-assistant',
       params: { message },
     } as any);
   };
 
+  const incrementDhikr = (id: string, target: number) => {
+    setCounts((prev) => {
+      const current = prev[id] ?? 0;
+      const next = current >= target ? target : current + 1;
+      return { ...prev, [id]: next };
+    });
+  };
+
+  const resetDhikr = (id: string) => {
+    setCounts((prev) => ({ ...prev, [id]: 0 }));
+  };
+
   return (
     <SafeScreen edges={['top', 'left', 'right']}>
-      <Header title="Learn" showBack={false} />
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* Featured Article */}
-        <TouchableOpacity style={styles.featuredCard} onPress={() => handleAskAssistant("Tell me about Islamic Inheritance (Mirath)")}>
-          <View style={styles.featuredContent}>
-            <Text style={styles.featuredBadge}>FEATURED</Text>
-            <Text style={styles.featuredTitle}>Understanding Islamic Inheritance (Mirath)</Text>
-            <Text style={styles.featuredDesc}>Learn the fundamentals of Faraid and how shares are calculated under Shariah law.</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={24} color={colors.secondary} />
-        </TouchableOpacity>
+      <Header title="Qur'an, Hadith & Adhkar" showBack={false} />
 
-        {/* Topics Grid */}
-        <Text style={styles.sectionTitle}>Explore Topics</Text>
-        <View style={styles.grid}>
-          {TOPICS.map((topic) => (
-            <TouchableOpacity 
-              key={topic.id} 
-              style={styles.topicCard}
-              onPress={() => handleAskAssistant(`I want to learn about: ${topic.title}`)}
+      {/* Minimalist 3-Segment Control */}
+      <View style={styles.segmentWrap}>
+        {(
+          [
+            { id: 'quran', label: "Qur'an", icon: 'book-outline' },
+            { id: 'hadith', label: 'Hadith', icon: 'ribbon-outline' },
+            { id: 'adhkar', label: 'Adhkar', icon: 'moon-outline' },
+          ] as const
+        ).map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+              onPress={() => setActiveTab(item.id)}
+              activeOpacity={0.8}
             >
-              <View style={styles.topicIconContainer}>
-                <Ionicons name={topic.icon as any} size={24} color={colors.secondary} />
-              </View>
-              <Text style={styles.topicTitle}>{topic.title}</Text>
+              <Ionicons
+                name={item.icon}
+                size={15}
+                color={active ? colors.primaryDark : colors.textMuted}
+              />
+              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                {item.label}
+              </Text>
             </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── QUR'AN ── */}
+        {activeTab === 'quran' &&
+          QURAN_VERSES.map((verse) => (
+            <View key={verse.id} style={styles.card}>
+              <View style={styles.cardTopRow}>
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>
+                    {verse.surah} · {verse.ayah}
+                  </Text>
+                </View>
+                <Text style={styles.topicText}>{verse.topic}</Text>
+              </View>
+
+              <View style={styles.arabicBox}>
+                <Text style={styles.arabicText}>{verse.arabic}</Text>
+              </View>
+
+              <Text style={styles.translationText}>{verse.translation}</Text>
+
+              <TouchableOpacity
+                style={styles.aiLinkBtn}
+                onPress={() => askAI(verse.aiPrompt)}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="sparkles" size={14} color={colors.secondary} />
+                <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
+                <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+              </TouchableOpacity>
+            </View>
           ))}
-        </View>
 
-        {/* FAQ Accordion */}
-        <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
-        <View style={styles.faqSection}>
-          {FAQS.map((faq, index) => (
-            <AccordionItem key={index} question={faq.q} answer={faq.a} />
+        {/* ── HADITH ── */}
+        {activeTab === 'hadith' &&
+          HADITH_COLLECTION.map((hadith) => (
+            <View key={hadith.id} style={styles.card}>
+              <View style={styles.cardTopRow}>
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>{hadith.collection}</Text>
+                </View>
+                <Text style={styles.topicText}>{hadith.narrator}</Text>
+              </View>
+
+              <Text style={styles.cardTitle}>{hadith.title}</Text>
+
+              <View style={styles.arabicBox}>
+                <Text style={styles.arabicText}>{hadith.arabic}</Text>
+              </View>
+
+              <Text style={styles.translationText}>&ldquo;{hadith.translation}&rdquo;</Text>
+
+              <TouchableOpacity
+                style={styles.aiLinkBtn}
+                onPress={() => askAI(hadith.aiPrompt)}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="sparkles" size={14} color={colors.secondary} />
+                <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
+                <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+              </TouchableOpacity>
+            </View>
           ))}
-        </View>
 
-        {/* Quick Reference Card */}
-        <Text style={styles.sectionTitle}>Quick Reference: Fard Shares</Text>
-        <View style={styles.referenceCard}>
-          <View style={styles.tableRowHeader}>
-            <Text style={styles.tableCellHeader}>Heir</Text>
-            <Text style={styles.tableCellHeaderRight}>W/ Child</Text>
-            <Text style={styles.tableCellHeaderRight}>W/O Child</Text>
-          </View>
-          <View style={styles.tableRow}>
-            <Text style={styles.tableCell}>Husband</Text>
-            <Text style={styles.tableCellCenter}>1/4</Text>
-            <Text style={styles.tableCellCenter}>1/2</Text>
-          </View>
-          <View style={styles.tableRow}>
-            <Text style={styles.tableCell}>Wives</Text>
-            <Text style={styles.tableCellCenter}>1/8</Text>
-            <Text style={styles.tableCellCenter}>1/4</Text>
-          </View>
-          <View style={styles.tableRow}>
-            <Text style={styles.tableCell}>Mother</Text>
-            <Text style={styles.tableCellCenter}>1/6</Text>
-            <Text style={styles.tableCellCenter}>1/3</Text>
-          </View>
-          <View style={styles.tableRow}>
-            <Text style={styles.tableCell}>Father</Text>
-            <Text style={styles.tableCellCenter}>1/6</Text>
-            <Text style={styles.tableCellCenter}>Residue</Text>
-          </View>
-          <View style={[styles.tableRow, { borderBottomWidth: 0 }]}>
-            <Text style={styles.tableCell}>Daughter</Text>
-            <Text style={styles.tableCellCenter}>1/2 (one)</Text>
-            <Text style={styles.tableCellCenter}>—</Text>
-          </View>
-        </View>
+        {/* ── ADHKAR ── */}
+        {activeTab === 'adhkar' &&
+          ADHKAR_COLLECTION.map((dhikr) => {
+            const current = counts[dhikr.id] ?? 0;
+            const completed = current >= dhikr.targetCount;
+            const progressPct = Math.min(100, Math.round((current / dhikr.targetCount) * 100));
 
-        {/* Disclaimer */}
-        <View style={styles.disclaimerContainer}>
-          <Ionicons name="information-circle-outline" size={20} color={colors.textMuted} />
-          <Text style={styles.disclaimerText}>
-            MIZAN provides educational content only. Always consult a qualified Mufti for formal rulings.
-          </Text>
-        </View>
+            return (
+              <View key={dhikr.id} style={styles.card}>
+                <View style={styles.cardTopRow}>
+                  <View style={styles.pill}>
+                    <Text style={styles.pillText}>{dhikr.category}</Text>
+                  </View>
+                  <Text style={styles.topicText}>{dhikr.source}</Text>
+                </View>
 
+                <Text style={styles.cardTitle}>{dhikr.title}</Text>
+
+                <View style={styles.arabicBox}>
+                  <Text style={styles.arabicText}>{dhikr.arabic}</Text>
+                </View>
+
+                <Text style={styles.translitText}>{dhikr.transliteration}</Text>
+                <Text style={styles.translationText}>{dhikr.translation}</Text>
+
+                {/* Progress bar */}
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+                </View>
+
+                <View style={styles.dhikrFooter}>
+                  <TouchableOpacity
+                    style={[styles.countBtn, completed && styles.countBtnDone]}
+                    onPress={() => incrementDhikr(dhikr.id, dhikr.targetCount)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={completed ? 'checkmark-circle' : 'add-circle-outline'}
+                      size={18}
+                      color={completed ? colors.primaryDark : colors.secondary}
+                    />
+                    <Text style={[styles.countBtnText, completed && styles.countBtnTextDone]}>
+                      {completed ? `Completed (${dhikr.targetCount})` : `Tap Dhikr · ${current} / ${dhikr.targetCount}`}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {current > 0 && (
+                    <TouchableOpacity
+                      style={styles.resetBtn}
+                      onPress={() => resetDhikr(dhikr.id)}
+                      accessibilityLabel="Reset counter"
+                    >
+                      <Ionicons name="refresh" size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.aiLinkBtn, { marginTop: 12 }]}
+                  onPress={() => askAI(dhikr.aiPrompt)}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons name="sparkles" size={14} color={colors.secondary} />
+                  <Text style={styles.aiLinkText}>Virtue &amp; Explanation with MIZAN AI</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.secondary} />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
       </ScrollView>
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  segmentWrap: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  segmentBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: borderRadius.md,
+  },
+  segmentBtnActive: {
+    backgroundColor: colors.secondary,
+  },
+  segmentText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  segmentTextActive: {
+    color: colors.primaryDark,
+  },
+  scroll: {
     flex: 1,
   },
   scrollContent: {
     padding: spacing.md,
     paddingBottom: spacing.xxl,
+    gap: spacing.md,
   },
-  featuredCard: {
-    backgroundColor: colors.surfaceElevated,
+  card: {
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: spacing.xl,
   },
-  featuredContent: {
-    flex: 1,
-    paddingRight: spacing.md,
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    gap: 8,
   },
-  featuredBadge: {
-    fontFamily: (typography as any)?.bodyBold || 'System',
-    fontSize: 10,
+  pill: {
+    backgroundColor: colors.secondary + '1A',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
+  },
+  pillText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 11,
     color: colors.secondary,
-    letterSpacing: 1,
+  },
+  topicText: {
+    fontFamily: typography.body,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  cardTitle: {
+    fontFamily: typography.headingMedium,
+    fontSize: 16,
+    color: colors.white,
     marginBottom: spacing.sm,
   },
-  featuredTitle: {
-    fontFamily: (typography as any)?.h3 || 'System',
-    fontSize: 18,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  featuredDesc: {
-    fontFamily: (typography as any)?.bodyMedium || 'System',
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
-  },
-  sectionTitle: {
-    fontFamily: (typography as any)?.h3 || 'System',
-    fontSize: 18,
-    color: colors.cream,
-    marginBottom: spacing.md,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
-  },
-  topicCard: {
-    width: '48%',
-    backgroundColor: colors.surface,
+  arabicBox: {
+    backgroundColor: colors.background,
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginBottom: spacing.sm,
+    borderRightWidth: 3,
+    borderRightColor: colors.secondary,
   },
-  topicIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  arabicText: {
+    fontSize: 20,
+    lineHeight: 34,
+    color: colors.white,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  translitText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12.5,
+    color: colors.secondary,
+    marginBottom: 4,
+  },
+  translationText: {
+    fontFamily: typography.body,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+  },
+  aiLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: spacing.xs,
+  },
+  aiLinkText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12.5,
+    color: colors.secondary,
+  },
+  progressTrack: {
+    height: 4,
+    backgroundColor: colors.background,
+    borderRadius: 2,
+    overflow: 'hidden',
+    marginBottom: spacing.sm,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: colors.secondary,
+  },
+  dhikrFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  countBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.secondary + '55',
+  },
+  countBtnDone: {
+    backgroundColor: colors.secondary,
+    borderColor: colors.secondary,
+  },
+  countBtnText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 13,
+    color: colors.secondary,
+  },
+  countBtnTextDone: {
+    color: colors.primaryDark,
+  },
+  resetBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: borderRadius.md,
     backgroundColor: colors.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  topicTitle: {
-    fontFamily: (typography as any)?.bodySemiBold || 'System',
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  faqSection: {
-    marginBottom: spacing.xl,
-  },
-  accordionContainer: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
   },
-  accordionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: spacing.md,
-  },
-  accordionQuestion: {
-    flex: 1,
-    fontFamily: (typography as any)?.bodySemiBold || 'System',
-    fontSize: 15,
-    color: colors.textPrimary,
-    paddingRight: spacing.md,
-  },
-  accordionBody: {
-    padding: spacing.md,
-    paddingTop: 0,
-  },
-  accordionAnswer: {
-    fontFamily: (typography as any)?.bodyMedium || 'System',
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 22,
-  },
-  referenceCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.xl,
-  },
-  tableRowHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  tableCellHeader: {
-    flex: 1,
-    fontFamily: (typography as any)?.bodySemiBold || 'System',
-    fontSize: 14,
-    color: colors.textMuted,
-  },
-  tableCellHeaderRight: {
-    flex: 1,
-    fontFamily: (typography as any)?.bodySemiBold || 'System',
-    fontSize: 14,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  tableRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  tableCell: {
-    flex: 1,
-    fontFamily: (typography as any)?.bodyMedium || 'System',
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  tableCellCenter: {
-    flex: 1,
-    fontFamily: (typography as any)?.bodyMedium || 'System',
-    fontSize: 14,
-    color: colors.secondary,
-    textAlign: 'center',
-  },
-  disclaimerContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: colors.surfaceElevated,
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    marginTop: spacing.md,
-  },
-  disclaimerText: {
-    flex: 1,
-    marginLeft: spacing.sm,
-    fontFamily: (typography as any)?.bodyMedium || 'System',
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-  }
 });

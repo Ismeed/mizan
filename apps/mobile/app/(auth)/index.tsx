@@ -106,8 +106,8 @@ export default function AuthLandingScreen() {
           <Text style={styles.appName}>MIZAN</Text>
           <Text style={styles.tagline}>Justice in Every Calculation</Text>
           <Text style={styles.description}>
-            Your trusted companion for Islamic inheritance,{'\n'}
-            Zakat, and financial guidance.
+            Zakat calculations, Qur&apos;an, Hadith,{'\n'}
+            Adhkar, and trusted Islamic AI.
           </Text>
         </Animated.View>
 
