@@ -25,6 +25,7 @@ import agricultureRouter from './features/zakat/agriculture/agriculture.routes';
 import { explanationsRouter } from './features/explanations/explanations.routes';
 import { currencyRouter } from './features/currency/currency.routes';
 import { resultsRouter } from './features/results/results.routes';
+import { scriptureRouter } from './features/scripture/scripture.routes';
 import { sendError } from './shared/utils/response.utils';
 
 export const app = express();
@@ -58,6 +59,7 @@ app.use('/api/zakat/categories', zakatCategoriesRouter);
 app.use('/api/zakat/livestock', livestockRouter);
 app.use('/api/zakat/agriculture', agricultureRouter);
 app.use('/api/explanations',  explanationsRouter);
+app.use('/api/scripture',     scriptureRouter);
 app.use('/api',               currencyRouter);
 app.use('/api',               resultsRouter);
 

@@ -138,6 +138,42 @@ export const aiService = {
       };
     }
 
+    // Dynamic Scripture Tab Prompts ("Explain Surah ... (X:Y)" / "Explain Hadith #..." / "Virtue of ...")
+    const ayahMatch = prompt.match(/Surah\s+([^()]+?)\s*\((\d+:\d+)\)/i);
+    if (ayahMatch) {
+      const surahName = ayahMatch[1].trim();
+      const verseKey = ayahMatch[2];
+      return {
+        content: `**${surahName} (${verseKey})** belongs to the verbatim revelation of the Noble Qur'an preserved in the Uthmani mushaf.\n\n**How to reflect on this verse:**\n1. **Core Theme:** Read this ayah in light of the surrounding passage in *${surahName}* alongside trusted classical tafsir (such as *Tafsir Ibn Kathir* or *At-Tafsir al-Muyassar*).\n2. **Practical Action:** Ask how its command—whether faith, gratitude, charity (*Zakat/Sadaqah*), or moral integrity—can be practiced today.\n3. **Context Check:** You can ask a follow-up question mentioning your question on ${verseKey} for deeper fiqh or thematic connections.`,
+        sources: [
+          { source: 'Holy Quran', reference: `${surahName} (${verseKey})` },
+        ],
+      };
+    }
+
+    const hadithMatch = prompt.match(/Hadith\s+#?(\d+)\s+from\s+([^\n:]+)/i);
+    if (hadithMatch) {
+      const num = hadithMatch[1];
+      const book = hadithMatch[2].trim();
+      return {
+        content: `**${book} · Hadith #${num}** records Prophetic guidance preserved through an authenticated chain of narration (*Isnad*).\n\n**Study Notes:**\n• Always check the **chapter heading** (*Kitab/Bab*) and **grading badge** shown on the card in MIZAN's Hadith tab.\n• Classical scholars (*Fuqaha*) derive rulings by harmonizing the narration with Qur'anic verses and the broader Sunnah according to your selected Madhhab (**${useSettingsStore.getState().madhhab}**).`,
+        sources: [
+          { source: book, reference: `Hadith #${num}` },
+        ],
+      };
+    }
+
+    const adhkarMatch = prompt.match(/Hisn al-Muslim\s*\(([^)]+)\)/i);
+    if (adhkarMatch) {
+      const catTitle = adhkarMatch[1].trim();
+      return {
+        content: `**Hisn al-Muslim — ${catTitle}:**\n\nThis authentic Prophetic supplication is drawn from *Hisn al-Muslim* (*Fortress of the Muslim* by Shaykh Sa'id ibn 'Ali ibn Wahf al-Qahtani).\n\n• **Consistency & Presence:** Recite with calm reflection and complete the recommended repetition count shown on MIZAN's Tasbih ring.\n• **Timing:** Anchor daily Adhkar around Salah, morning (*after Fajr*), and evening (*after Asr*) to protect the heart and invite *Barakah*.`,
+        sources: [
+          { source: 'Hisn al-Muslim', reference: catTitle },
+        ],
+      };
+    }
+
     // ── 1. App Navigation, Features & User Guidance ──────────────────────────────
     if (
       q.includes('how to use') || q.includes('how do i calculate') ||
