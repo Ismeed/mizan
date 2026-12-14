@@ -59,7 +59,7 @@ export default function CalculationSettingsScreen() {
 
   return (
     <SafeScreen edges={['top', 'bottom', 'left', 'right']}>
-      <Header title="Calculation Settings Override" />
+      <Header title="Calculation Settings" />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.sectionHeader}>Select School of Thought (Madhhab)</Text>
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontFamily: typography.headingMedium,
     fontSize: 16,
-    color: colors.primary,
+    color: colors.secondary,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -138,8 +138,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   optionCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+    borderColor: colors.secondary,
+    backgroundColor: 'rgba(201, 168, 76, 0.12)',
   },
   optionTitle: {
     fontFamily: typography.bodySemiBold,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   checkmark: {
-    color: colors.primary,
+    color: colors.secondary,
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   gridCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+    borderColor: colors.secondary,
+    backgroundColor: 'rgba(201, 168, 76, 0.12)',
   },
   gridSymbol: {
     fontSize: 18,
-    color: colors.primary,
+    color: colors.secondary,
     fontWeight: 'bold',
   },
   gridCode: {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryButtonText: {
-    color: colors.primary,
+    color: colors.secondary,
     fontFamily: typography.bodySemiBold,
     fontSize: 14,
     textDecorationLine: 'underline',

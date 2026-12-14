@@ -344,6 +344,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.bodySemiBold,
     fontSize:   15,
     color:      colors.textSecondary,
+    textAlign:  'left',
   },
   optionLabelSelected: {
     color: colors.white,

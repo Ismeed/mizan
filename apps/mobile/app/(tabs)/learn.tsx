@@ -48,7 +48,7 @@ export default function ScriptureScreen() {
 
   return (
     <SafeScreen edges={['top', 'left', 'right']}>
-      <Header title="Qur'an, Hadith & Adhkar" showBack={false} />
+      <Header title="Scripture & Adhkar" showBack={false} />
 
       {/* Minimalist 3-Segment Control */}
       <View style={styles.segmentWrap}>

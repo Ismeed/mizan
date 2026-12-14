@@ -11,9 +11,9 @@ export const colors = {
   white: '#FFFFFF',
   textPrimary: '#FFFFFF',
   textSecondary: '#A8B8A0',  // Muted green-grey
-  textMuted: '#6B7F74',
+  textMuted: '#93AA9D',      // Accessible sage-grey (>= 4.78:1 on surfaceElevated)
   border: '#2A4A38',
-  error: '#E53E3E',
+  error: '#DC2626',
   success: '#48BB78',
   warning: '#ECC94B',
   overlay: 'rgba(0,0,0,0.5)',

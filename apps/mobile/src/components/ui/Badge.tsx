@@ -24,7 +24,7 @@ export const Badge: React.FC<BadgeProps> = ({ label, variant = 'default', style,
       case 'success':
         return {
           container: { backgroundColor: colors.success },
-          text: { color: colors.white },
+          text: { color: colors.primaryDark },
         };
       case 'warning':
         return {

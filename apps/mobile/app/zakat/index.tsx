@@ -91,7 +91,9 @@ export default function ZakatIndexScreen() {
           onPress={handleNext}
           disabled={selectedTypes.length === 0}
         >
-          <Text style={styles.nextButtonText}>Next: Enter Details</Text>
+          <Text style={[styles.nextButtonText, selectedTypes.length === 0 && styles.nextButtonTextDisabled]}>
+            Next: Enter Details
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeScreen>
@@ -190,11 +192,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   nextButtonDisabled: {
-    backgroundColor: colors.border,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   nextButtonText: {
     color: colors.primaryDark,
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  nextButtonTextDisabled: {
+    color: colors.textMuted,
   },
 });

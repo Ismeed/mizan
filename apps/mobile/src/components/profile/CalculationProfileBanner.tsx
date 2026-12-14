@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.3)',
+    borderColor: 'rgba(201, 168, 76, 0.35)',
     marginBottom: spacing.md,
   },
   headerRow: {
@@ -76,18 +76,18 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: typography.headingMedium,
     fontSize: 14,
-    color: colors.primary,
+    color: colors.secondary,
     fontWeight: '600',
   },
   overrideBadge: {
-    backgroundColor: 'rgba(212, 175, 55, 0.2)',
+    backgroundColor: 'rgba(201, 168, 76, 0.18)',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
   },
   overrideBadgeText: {
     fontSize: 10,
-    color: colors.primary,
+    color: colors.secondary,
     fontFamily: typography.bodySemiBold,
   },
   settingsGrid: {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   changeButtonText: {
     fontSize: 12,
-    color: colors.primary,
+    color: colors.secondary,
     fontFamily: typography.bodySemiBold,
     textDecorationLine: 'underline',
   },
