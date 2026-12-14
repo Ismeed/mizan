@@ -14,10 +14,13 @@ export interface QuranChapterDTO {
   translatedName: string;
   versesCount: number;
   revelationPlace: string;
+  startPage: number;
+  endPage: number;
 }
 
 export interface QuranVerseDTO {
   id: number;
+  chapterId: number;
   verseNumber: number;
   verseKey: string;
   arabic: string;
@@ -25,6 +28,19 @@ export interface QuranVerseDTO {
   translator: string;
   juzNumber: number;
   pageNumber: number;
+}
+
+export interface QuranMushafPageDTO {
+  pageNumber: number;
+  juzNumber: number;
+  verses: QuranVerseDTO[];
+}
+
+export interface HadithChapterSummaryDTO {
+  number: number;
+  title: string;
+  hadithStart?: number;
+  hadithEnd?: number;
 }
 
 export interface HadithEntryDTO {
@@ -176,7 +192,41 @@ export const scriptureService = {
       translatedName: c.translated_name?.name || c.name_simple,
       versesCount: c.verses_count,
       revelationPlace: c.revelation_place,
+      startPage: Array.isArray(c.pages) ? Number(c.pages[0]) || 1 : 1,
+      endPage: Array.isArray(c.pages) ? Number(c.pages[1]) || 1 : 1,
     }));
+  },
+
+  async getQuranMushafPage(pageNumber: number, translationId = 20): Promise<QuranMushafPageDTO> {
+    const query =
+      `/content/api/v4/verses/by_page/${pageNumber}` +
+      `?language=en&translations=${translationId}` +
+      `&fields=text_uthmani,verse_key,chapter_id,page_number` +
+      `&translation_fields=resource_name,text` +
+      `&per_page=50`;
+
+    const data = await fetchQfJson<{ verses: any[] }>(query);
+    const verses: QuranVerseDTO[] = (data.verses || []).map((v) => {
+      const tr = v.translations?.[0];
+      const chapterId = Number(v.chapter_id || String(v.verse_key || '1:1').split(':')[0]);
+      return {
+        id: v.id,
+        chapterId,
+        verseNumber: v.verse_number,
+        verseKey: v.verse_key,
+        arabic: v.text_uthmani || '',
+        translation: tr?.text ? stripFootnotes(tr.text) : '',
+        translator: tr?.resource_name || 'Saheeh International',
+        juzNumber: v.juz_number || 1,
+        pageNumber: v.page_number || pageNumber,
+      };
+    });
+
+    return {
+      pageNumber,
+      juzNumber: verses[0]?.juzNumber || 1,
+      verses,
+    };
   },
 
   async getQuranChapterVerses(
@@ -190,7 +240,7 @@ export const scriptureService = {
     const query =
       `/content/api/v4/verses/by_chapter/${chapterNumber}` +
       `?language=en&translations=${translationId}` +
-      `&fields=text_uthmani,verse_key` +
+      `&fields=text_uthmani,verse_key,chapter_id,page_number` +
       `&translation_fields=resource_name,text` +
       `&page=${page}&per_page=${perPage}`;
 
@@ -199,6 +249,7 @@ export const scriptureService = {
       const tr = v.translations?.[0];
       return {
         id: v.id,
+        chapterId: Number(v.chapter_id || chapterNumber),
         verseNumber: v.verse_number,
         verseKey: v.verse_key,
         arabic: v.text_uthmani || '',
@@ -223,6 +274,31 @@ export const scriptureService = {
     return fetchHadithWithFallback<Record<string, any>>('editions');
   },
 
+  async getHadithBookChapters(book: string): Promise<{ book: string; bookName: string; chapters: HadithChapterSummaryDTO[] }> {
+    const cleanBook = book.replace(/[^a-z0-9_-]/gi, '').toLowerCase();
+    const info = await fetchHadithWithFallback<Record<string, any>>('info');
+    const meta = info?.[cleanBook]?.metadata;
+    const sections: Record<string, string> = meta?.sections || {};
+    const details: Record<string, { hadithnumber_first?: number; hadithnumber_last?: number }> =
+      meta?.section_details || {};
+
+    const chapters: HadithChapterSummaryDTO[] = Object.entries(sections)
+      .map(([k, title]) => ({
+        number: Number(k),
+        title: String(title || '').trim(),
+        hadithStart: details[k]?.hadithnumber_first,
+        hadithEnd: details[k]?.hadithnumber_last,
+      }))
+      .filter((c) => Number.isFinite(c.number) && c.title.length > 0)
+      .sort((a, b) => a.number - b.number);
+
+    return {
+      book: cleanBook,
+      bookName: meta?.name || cleanBook,
+      chapters,
+    };
+  },
+
   async getHadithSection(book: string, section: number) {
     const cleanBook = book.replace(/[^a-z0-9_-]/gi, '').toLowerCase();
     const [engData, araData] = await Promise.all([
@@ -239,14 +315,16 @@ export const scriptureService = {
       }
     }
 
-    const hadiths: HadithEntryDTO[] = (engData.hadiths || []).map((h) => ({
-      hadithNumber: h.hadithnumber,
-      arabicNumber: h.arabicnumber,
-      arabic: arabicMap.get(h.hadithnumber) || '',
-      english: h.text || '',
-      grades: Array.isArray(h.grades) ? h.grades : [],
-      reference: h.reference,
-    }));
+    const hadiths: HadithEntryDTO[] = (engData.hadiths || [])
+      .map((h) => ({
+        hadithNumber: Number(h.hadithnumber),
+        arabicNumber: h.arabicnumber,
+        arabic: arabicMap.get(h.hadithnumber) || '',
+        english: h.text || '',
+        grades: Array.isArray(h.grades) ? h.grades : [],
+        reference: h.reference,
+      }))
+      .sort((a, b) => a.hadithNumber - b.hadithNumber);
 
     return {
       book: cleanBook,
@@ -262,9 +340,9 @@ export const scriptureService = {
     const cleanBook = book.replace(/[^a-z0-9_-]/gi, '').toLowerCase();
     const [engData, araData] = await Promise.all([
       fetchHadithWithFallback<{ metadata: any; hadiths: any[] }>(`editions/eng-${cleanBook}/${hadithNumber}`),
-      fetchHadithWithFallback<{ metadata: any; hadiths: any[] }>(`editions/ara-${cleanBook}/${hadithNumber}`).catch(
-        () => null
-      ),
+      fetchHadithWithFallback<{ metadata: any; hadiths: any[] }>(
+        `editions/ara-${cleanBook}/${hadithNumber}`
+      ).catch(() => null),
     ]);
 
     const eng = engData.hadiths?.[0];

@@ -12,6 +12,20 @@ scriptureRouter.get('/quran/chapters', async (_req: Request, res: Response, next
   }
 });
 
+scriptureRouter.get('/quran/pages/:pageNumber', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const pageNumber = Number(req.params.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 604) {
+      return res.status(400).json({ success: false, message: 'Mushaf page number must be between 1 and 604' });
+    }
+    const translationId = Number(req.query.translationId) || 20;
+    const page = await scriptureService.getQuranMushafPage(pageNumber, translationId);
+    res.json({ success: true, data: page });
+  } catch (err) {
+    next(err);
+  }
+});
+
 scriptureRouter.get('/quran/chapters/:chapterNumber/verses', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const chapterNumber = Number(req.params.chapterNumber);
@@ -37,6 +51,15 @@ scriptureRouter.get('/hadith/collections', async (_req: Request, res: Response, 
   try {
     const editions = await scriptureService.getHadithEditions();
     res.json({ success: true, data: { editions } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+scriptureRouter.get('/hadith/:book/chapters', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await scriptureService.getHadithBookChapters(req.params.book);
+    res.json({ success: true, data: result });
   } catch (err) {
     next(err);
   }

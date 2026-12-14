@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -18,14 +18,18 @@ import { typography } from '../../src/constants/typography';
 import { spacing, borderRadius } from '../../src/constants/spacing';
 import {
   QURAN_VERSES,
-  HADITH_COLLECTION,
   ADHKAR_COLLECTION,
+  AdhkarItem,
 } from '../../src/data/islamicLibrary';
 import {
   scriptureService,
   HADITH_BOOKS,
+  toArabicIndicDigits,
   QuranChapter,
+  QuranMushafPage,
   QuranVerse,
+  HadithBookMeta,
+  HadithChapterSummary,
   HadithSectionPayload,
   HadithEntry,
   AdhkarCategory,
@@ -40,39 +44,76 @@ const STROKE_W = 3.5;
 const RADIUS = (RING_SIZE - STROKE_W) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+interface MushafBlock {
+  surahId: number;
+  surahName: string;
+  surahArabic: string;
+  startsOnThisPage: boolean;
+  showBismillah: boolean;
+  verses: QuranVerse[];
+}
+
+function groupPageVersesBySurah(verses: QuranVerse[]): MushafBlock[] {
+  const blocks: MushafBlock[] = [];
+  for (const v of verses) {
+    const prev = blocks[blocks.length - 1];
+    if (!prev || prev.surahId !== v.chapterId) {
+      blocks.push({
+        surahId: v.chapterId,
+        surahName: v.surahName,
+        surahArabic: v.surahArabic,
+        startsOnThisPage: v.verseNumber === 1,
+        showBismillah: v.verseNumber === 1 && v.chapterId !== 1 && v.chapterId !== 9,
+        verses: [v],
+      });
+    } else {
+      prev.verses.push(v);
+    }
+  }
+  return blocks;
+}
+
 export default function ScriptureScreen() {
   const router = useRouter();
+  const scrollRef = useRef<ScrollView>(null);
   const { tab } = useLocalSearchParams<{ tab?: SectionTab }>();
   const [activeTab, setActiveTab] = useState<SectionTab>('quran');
   const [counts, setCounts] = useState<Record<string, number>>({});
 
-  // ── Qur'an State (All 114 Surahs + Zakat Key Verses) ──
+  // ── Qur'an State (Surah List -> Full 604-Page Mushaf Reader) ──
   const [quranMode, setQuranMode] = useState<QuranMode>('surahs');
   const [chapters, setChapters] = useState<QuranChapter[]>([]);
   const [chaptersLoading, setChaptersLoading] = useState(false);
   const [chaptersError, setChaptersError] = useState<string | null>(null);
   const [surahQuery, setSurahQuery] = useState('');
-  const [selectedChapter, setSelectedChapter] = useState<QuranChapter | null>(null);
-  const [verses, setVerses] = useState<QuranVerse[]>([]);
-  const [versesLoading, setVersesLoading] = useState(false);
-  const [versesError, setVersesError] = useState<string | null>(null);
+  const [activePageNumber, setActivePageNumber] = useState<number | null>(null);
+  const [mushafPage, setMushafPage] = useState<QuranMushafPage | null>(null);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [showTranslation, setShowTranslation] = useState(false);
+  const [pageJumpInput, setPageJumpInput] = useState('');
 
-  // ── Hadith State (fawazahmed0/hadith-api@1 + Zakat Core) ──
-  const [selectedBookId, setSelectedBookId] = useState<string>('bukhari');
-  const [selectedSection, setSelectedSection] = useState<number>(24);
+  // ── Hadith State (Level 1: Top 6 Books -> Level 2: Chapters -> Level 3: Serial Hadiths) ──
+  const [selectedBook, setSelectedBook] = useState<HadithBookMeta | null>(null);
+  const [bookChapters, setBookChapters] = useState<HadithChapterSummary[]>([]);
+  const [chaptersMetaLoading, setChaptersMetaLoading] = useState(false);
+  const [chaptersMetaError, setChaptersMetaError] = useState<string | null>(null);
+  const [chapterQuery, setChapterQuery] = useState('');
+  const [selectedHadithChapter, setSelectedHadithChapter] = useState<HadithChapterSummary | null>(null);
   const [hadithPayload, setHadithPayload] = useState<HadithSectionPayload | null>(null);
   const [hadithLoading, setHadithLoading] = useState(false);
   const [hadithError, setHadithError] = useState<string | null>(null);
-  const [hadithSearch, setHadithSearch] = useState('');
+  const [hadithLookupInput, setHadithLookupInput] = useState('');
   const [singleHadithResult, setSingleHadithResult] = useState<(HadithEntry & { bookName: string }) | null>(null);
 
-  // ── Adhkar State (Featured + 132 Hisn al-Muslim Categories) ──
+  // ── Adhkar State (Compact Title Directory -> Click to Open) ──
   const [adhkarMode, setAdhkarMode] = useState<AdhkarMode>('featured');
+  const [selectedFeaturedDhikr, setSelectedFeaturedDhikr] = useState<AdhkarItem | null>(null);
   const [adhkarCategories, setAdhkarCategories] = useState<AdhkarCategory[]>([]);
   const [adhkarLoading, setAdhkarLoading] = useState(false);
   const [adhkarError, setAdhkarError] = useState<string | null>(null);
   const [adhkarQuery, setAdhkarQuery] = useState('');
-  const [selectedAdhkarCat, setSelectedAdhkarCat] = useState<AdhkarCategory | null>(null);
+  const [selectedHisnCategory, setSelectedHisnCategory] = useState<AdhkarCategory | null>(null);
 
   useEffect(() => {
     if (tab === 'quran' || tab === 'hadith' || tab === 'adhkar') {
@@ -80,7 +121,7 @@ export default function ScriptureScreen() {
     }
   }, [tab]);
 
-  // Load 114 Surahs when Qur'an Tab is active
+  // ── Load 114 Surahs ──
   const loadChapters = async () => {
     setChaptersLoading(true);
     setChaptersError(null);
@@ -100,83 +141,92 @@ export default function ScriptureScreen() {
     }
   }, [activeTab, quranMode]);
 
-  const openChapter = async (chapter: QuranChapter) => {
-    setSelectedChapter(chapter);
-    setVerses([]);
-    setVersesError(null);
-    setVersesLoading(true);
+  const openMushafPage = async (pageNum: number) => {
+    const safePage = Math.max(1, Math.min(604, pageNum));
+    setActivePageNumber(safePage);
+    setPageError(null);
+    setPageLoading(true);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     try {
-      const list = await scriptureService.getSurahVerses(chapter.id);
-      setVerses(list);
+      const data = await scriptureService.getQuranMushafPage(safePage);
+      setMushafPage(data);
     } catch (err: any) {
-      setVersesError(err?.message || 'Unable to load Surah verses.');
+      setPageError(err?.message || `Unable to load Mushaf page ${safePage}.`);
     } finally {
-      setVersesLoading(false);
+      setPageLoading(false);
     }
   };
 
-  // Load Hadith Section when Hadith Tab + Book active
-  const loadHadithSection = async (bookId: string, sectionNo: number) => {
-    if (bookId === 'zakat') return;
-    setHadithLoading(true);
-    setHadithError(null);
+  const handlePageJump = () => {
+    const num = Number(pageJumpInput.trim());
+    if (Number.isInteger(num) && num >= 1 && num <= 604) {
+      setPageJumpInput('');
+      openMushafPage(num);
+    }
+  };
+
+  // ── Load Hadith Chapters Inside Selected Book ──
+  const openHadithBook = async (book: HadithBookMeta) => {
+    setSelectedBook(book);
+    setSelectedHadithChapter(null);
+    setHadithPayload(null);
     setSingleHadithResult(null);
+    setHadithLookupInput('');
+    setChapterQuery('');
+    setChaptersMetaError(null);
+    setChaptersMetaLoading(true);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
     try {
-      const payload = await scriptureService.getHadithSection(bookId, sectionNo);
+      const list = await scriptureService.getHadithBookChapters(book.id);
+      setBookChapters(list);
+    } catch (err: any) {
+      setChaptersMetaError(err?.message || `Unable to load chapters for ${book.name}.`);
+    } finally {
+      setChaptersMetaLoading(false);
+    }
+  };
+
+  const openHadithChapter = async (chapter: HadithChapterSummary) => {
+    if (!selectedBook) return;
+    setSelectedHadithChapter(chapter);
+    setSingleHadithResult(null);
+    setHadithError(null);
+    setHadithLoading(true);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    try {
+      const payload = await scriptureService.getHadithSection(selectedBook.id, chapter.number);
       setHadithPayload(payload);
     } catch (err: any) {
-      setHadithError(err?.message || 'Unable to load Hadith section.');
+      setHadithError(err?.message || 'Unable to load chapter narrations.');
     } finally {
       setHadithLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (activeTab === 'hadith' && selectedBookId !== 'zakat' && !hadithPayload && !hadithLoading) {
-      loadHadithSection(selectedBookId, selectedSection);
-    }
-  }, [activeTab]);
-
-  const handleSelectBook = (bookId: string) => {
-    setSelectedBookId(bookId);
-    setHadithSearch('');
-    setSingleHadithResult(null);
-    if (bookId === 'zakat') return;
-    const bookMeta = HADITH_BOOKS.find((b) => b.id === bookId);
-    const defaultSec = bookMeta?.defaultSection ?? 1;
-    setSelectedSection(defaultSec);
-    loadHadithSection(bookId, defaultSec);
-  };
-
-  const handleHadithLookup = async () => {
-    const trimmed = hadithSearch.trim();
-    if (!trimmed || selectedBookId === 'zakat') return;
-    const num = Number(trimmed);
-    if (Number.isInteger(num) && num > 0) {
-      setHadithLoading(true);
-      setHadithError(null);
-      try {
-        const res = await scriptureService.getHadithByNumber(selectedBookId, num);
-        setSingleHadithResult(res);
-      } catch (err: any) {
-        setHadithError(err?.message || `Hadith #${num} not found.`);
-      } finally {
-        setHadithLoading(false);
-      }
+  const handleHadithNumberLookup = async () => {
+    if (!selectedBook) return;
+    const num = Number(hadithLookupInput.trim());
+    if (!Number.isInteger(num) || num < 1) return;
+    setHadithLoading(true);
+    setHadithError(null);
+    try {
+      const res = await scriptureService.getHadithByNumber(selectedBook.id, num);
+      setSingleHadithResult(res);
+      setSelectedHadithChapter({ number: 0, title: `Direct Lookup · #${num}` });
+    } catch (err: any) {
+      setHadithError(err?.message || `Hadith #${num} not found in ${selectedBook.name}.`);
+    } finally {
+      setHadithLoading(false);
     }
   };
 
-  // Load 132 Hisn al-Muslim Categories when user switches to 'hisn'
+  // ── Load 132 Hisn al-Muslim Categories ──
   const loadAdhkarAll = async () => {
     setAdhkarLoading(true);
     setAdhkarError(null);
     try {
       const list = await scriptureService.getAdhkarCategories();
       setAdhkarCategories(list);
-      if (list.length > 0 && !selectedAdhkarCat) {
-        const morning = list.find((c) => c.id === 27) || list[0];
-        setSelectedAdhkarCat(morning);
-      }
     } catch (err: any) {
       setAdhkarError(err?.message || 'Unable to load Hisn al-Muslim library.');
     } finally {
@@ -202,25 +252,29 @@ export default function ScriptureScreen() {
     );
   }, [chapters, surahQuery]);
 
-  const filteredHadiths = useMemo(() => {
-    const list = hadithPayload?.hadiths || [];
-    const q = hadithSearch.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (h) =>
-        String(h.hadithNumber) === q ||
-        h.english.toLowerCase().includes(q) ||
-        h.arabic.includes(q)
+  const filteredBookChapters = useMemo(() => {
+    const q = chapterQuery.trim().toLowerCase();
+    if (!q) return bookChapters;
+    return bookChapters.filter(
+      (c) => String(c.number) === q || c.title.toLowerCase().includes(q)
     );
-  }, [hadithPayload, hadithSearch]);
+  }, [bookChapters, chapterQuery]);
 
   const filteredAdhkarCats = useMemo(() => {
     const q = adhkarQuery.trim().toLowerCase();
     if (!q) return adhkarCategories;
     return adhkarCategories.filter(
-      (c) => c.title.toLowerCase().includes(q) || c.arabicTitle.includes(q)
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.arabicTitle.includes(q) ||
+        String(c.id) === q
     );
   }, [adhkarCategories, adhkarQuery]);
+
+  const mushafBlocks = useMemo(
+    () => (mushafPage ? groupPageVersesBySurah(mushafPage.verses) : []),
+    [mushafPage]
+  );
 
   const askAI = (message: string) => {
     router.push({
@@ -347,14 +401,14 @@ export default function ScriptureScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ════════════════════ QUR'AN ════════════════════ */}
+        {/* ════════════════════ QUR'AN (MUSHAF PAGES 1–604) ════════════════════ */}
         {activeTab === 'quran' && (
           <>
-            {/* Sub-mode chips */}
             <View style={styles.subChipRow}>
               <TouchableOpacity
                 style={[styles.subChip, quranMode === 'surahs' && styles.subChipActive]}
@@ -362,19 +416,19 @@ export default function ScriptureScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={[styles.subChipText, quranMode === 'surahs' && styles.subChipTextActive]}>
-                  All 114 Surahs
+                  Mushaf (604 Pages)
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.subChip, quranMode === 'zakat' && styles.subChipActive]}
                 onPress={() => {
                   setQuranMode('zakat');
-                  setSelectedChapter(null);
+                  setActivePageNumber(null);
                 }}
                 activeOpacity={0.8}
               >
                 <Text style={[styles.subChipText, quranMode === 'zakat' && styles.subChipTextActive]}>
-                  Zakat Key Verses
+                  Zakat Verses
                 </Text>
               </TouchableOpacity>
             </View>
@@ -409,28 +463,58 @@ export default function ScriptureScreen() {
                 </View>
               ))}
 
-            {quranMode === 'surahs' && !selectedChapter && (
+            {quranMode === 'surahs' && activePageNumber === null && (
               <>
-                <View style={styles.searchBar}>
-                  <MizanIcon name="search" size={17} color={colors.textMuted} />
-                  <TextInput
-                    style={styles.searchInput}
-                    placeholder="Search 114 Surahs (e.g. Al-Kahf, 18)..."
-                    placeholderTextColor={colors.textMuted}
-                    value={surahQuery}
-                    onChangeText={setSurahQuery}
-                  />
-                  {surahQuery.length > 0 && (
-                    <TouchableOpacity onPress={() => setSurahQuery('')}>
-                      <MizanIcon name="close-circle" size={16} color={colors.textMuted} />
+                <View style={styles.searchRow}>
+                  <View style={[styles.searchBar, { flex: 1 }]}>
+                    <MizanIcon name="search" size={17} color={colors.textMuted} />
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder="Search 114 Surahs (e.g. Al-Kahf, 18)..."
+                      placeholderTextColor={colors.textMuted}
+                      value={surahQuery}
+                      onChangeText={setSurahQuery}
+                    />
+                    {surahQuery.length > 0 && (
+                      <TouchableOpacity onPress={() => setSurahQuery('')}>
+                        <MizanIcon name="close-circle" size={16} color={colors.textMuted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+
+                {/* Quick Mushaf Page Jumper */}
+                <View style={styles.pageJumpRow}>
+                  <TouchableOpacity
+                    style={styles.openMushafBtn}
+                    onPress={() => openMushafPage(1)}
+                    activeOpacity={0.85}
+                  >
+                    <MizanIcon name="quran" size={15} color={colors.white} accentColor={colors.secondaryLight} duotone />
+                    <Text style={styles.openMushafBtnText}>Open Mushaf · Page 1</Text>
+                  </TouchableOpacity>
+
+                  <View style={styles.pageJumpInputWrap}>
+                    <TextInput
+                      style={styles.pageJumpInput}
+                      placeholder="Pg 1–604"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      value={pageJumpInput}
+                      onChangeText={setPageJumpInput}
+                      onSubmitEditing={handlePageJump}
+                      maxLength={3}
+                    />
+                    <TouchableOpacity style={styles.pageGoBtn} onPress={handlePageJump} activeOpacity={0.8}>
+                      <Text style={styles.pageGoBtnText}>Go</Text>
                     </TouchableOpacity>
-                  )}
+                  </View>
                 </View>
 
                 {chaptersLoading && (
                   <View style={styles.stateBox}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.stateText}>Loading all 114 Surahs…</Text>
+                    <Text style={styles.stateText}>Loading 114 Surahs…</Text>
                   </View>
                 )}
 
@@ -448,7 +532,7 @@ export default function ScriptureScreen() {
                     <TouchableOpacity
                       key={ch.id}
                       style={styles.surahRowCard}
-                      onPress={() => openChapter(ch)}
+                      onPress={() => openMushafPage(ch.startPage)}
                       activeOpacity={0.82}
                     >
                       <View style={styles.surahBadge}>
@@ -457,7 +541,7 @@ export default function ScriptureScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={styles.surahName}>{ch.nameSimple}</Text>
                         <Text style={styles.surahSub}>
-                          {ch.translatedName} · {ch.versesCount} Ayahs
+                          {ch.translatedName} · Page {ch.startPage} · {ch.versesCount} Ayahs
                         </Text>
                       </View>
                       <View style={styles.surahRight}>
@@ -469,12 +553,13 @@ export default function ScriptureScreen() {
               </>
             )}
 
-            {quranMode === 'surahs' && selectedChapter && (
+            {/* Full Madinah Mushaf Page Reader */}
+            {quranMode === 'surahs' && activePageNumber !== null && (
               <>
                 <View style={styles.readerBanner}>
                   <TouchableOpacity
                     style={styles.backPill}
-                    onPress={() => setSelectedChapter(null)}
+                    onPress={() => setActivePageNumber(null)}
                     activeOpacity={0.8}
                   >
                     <MizanIcon name="arrow-left" size={15} color={colors.primary} />
@@ -483,187 +568,319 @@ export default function ScriptureScreen() {
 
                   <View style={{ flex: 1, alignItems: 'center' }}>
                     <Text style={styles.readerTitle}>
-                      {selectedChapter.id}. {selectedChapter.nameSimple}
+                      Page {activePageNumber} of 604
                     </Text>
                     <Text style={styles.readerSub}>
-                      {selectedChapter.translatedName} · {selectedChapter.versesCount} Ayahs
+                      Juz {mushafPage?.juzNumber ?? '—'} · Hafs &apos;an &apos;Asim
                     </Text>
                   </View>
 
-                  <Text style={styles.readerArabicName}>{selectedChapter.nameArabic}</Text>
+                  <View style={styles.pill}>
+                    <Text style={styles.pillText}>
+                      {mushafBlocks[0]?.surahName || 'Mushaf'}
+                    </Text>
+                  </View>
                 </View>
 
-                {versesLoading && (
+                {pageLoading && (
                   <View style={styles.stateBox}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.stateText}>Loading {selectedChapter.nameSimple}…</Text>
+                    <Text style={styles.stateText}>Opening Mushaf Page {activePageNumber}…</Text>
                   </View>
                 )}
 
-                {versesError && !versesLoading && (
+                {pageError && !pageLoading && (
                   <View style={styles.stateBox}>
-                    <Text style={styles.stateError}>{versesError}</Text>
-                    <TouchableOpacity style={styles.retryBtn} onPress={() => openChapter(selectedChapter)}>
+                    <Text style={styles.stateError}>{pageError}</Text>
+                    <TouchableOpacity
+                      style={styles.retryBtn}
+                      onPress={() => openMushafPage(activePageNumber)}
+                    >
                       <Text style={styles.retryBtnText}>Retry</Text>
                     </TouchableOpacity>
                   </View>
                 )}
 
-                {!versesLoading &&
-                  verses.map((v) => (
-                    <View key={v.verseKey} style={styles.card}>
-                      <View style={styles.cardTopRow}>
-                        <View style={styles.pill}>
-                          <Text style={styles.pillText}>
-                            {selectedChapter.nameSimple} · {v.verseKey}
-                          </Text>
-                        </View>
-                        <Text style={styles.topicText}>{v.translator}</Text>
+                {!pageLoading && mushafPage && (
+                  <>
+                    {/* Authentic Unbroken Madinah Mushaf Page Card */}
+                    <View style={styles.mushafSheet}>
+                      <View style={styles.mushafInnerFrame}>
+                        {mushafBlocks.map((block, bIdx) => (
+                          <View key={`${block.surahId}-${bIdx}`} style={styles.mushafBlock}>
+                            {block.startsOnThisPage && (
+                              <View style={styles.surahOrnamentBanner}>
+                                <Text style={styles.surahOrnamentArabic}>
+                                  {block.surahArabic || block.surahName}
+                                </Text>
+                                <Text style={styles.surahOrnamentEnglish}>
+                                  {block.surahName}
+                                </Text>
+                              </View>
+                            )}
+
+                            {block.showBismillah && (
+                              <Text style={styles.bismillahText}>
+                                بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                              </Text>
+                            )}
+
+                            <Text style={styles.mushafProse}>
+                              {block.verses.map((v, vIdx) => (
+                                <React.Fragment key={v.verseKey}>
+                                  <Text style={styles.mushafArabicSpan}>{v.arabic} </Text>
+                                  <Text style={styles.mushafMarkerSpan}>
+                                    ﴿{toArabicIndicDigits(v.verseNumber)}﴾
+                                  </Text>
+                                  {vIdx < block.verses.length - 1 ? '  ' : ''}
+                                </React.Fragment>
+                              ))}
+                            </Text>
+                          </View>
+                        ))}
                       </View>
 
-                      <View style={styles.arabicBox}>
-                        <Text style={styles.arabicText}>{v.arabic}</Text>
+                      <View style={styles.mushafFooter}>
+                        <Text style={styles.mushafFooterText}>
+                          Page {toArabicIndicDigits(activePageNumber)} · ص {activePageNumber}
+                        </Text>
                       </View>
+                    </View>
 
-                      <Text style={styles.translationText}>{v.translation}</Text>
+                    {/* Page Turn Navigation */}
+                    <View style={styles.pagerBar}>
+                      <TouchableOpacity
+                        style={[styles.pagerBtn, activePageNumber <= 1 && styles.pagerBtnDisabled]}
+                        disabled={activePageNumber <= 1}
+                        onPress={() => openMushafPage(activePageNumber - 1)}
+                        activeOpacity={0.8}
+                      >
+                        <MizanIcon name="arrow-left" size={15} color={colors.primary} />
+                        <Text style={styles.pagerBtnText}>Prev Page</Text>
+                      </TouchableOpacity>
+
+                      <Text style={styles.pagerMiddle}>
+                        {activePageNumber} / 604
+                      </Text>
+
+                      <TouchableOpacity
+                        style={[styles.pagerBtn, activePageNumber >= 604 && styles.pagerBtnDisabled]}
+                        disabled={activePageNumber >= 604}
+                        onPress={() => openMushafPage(activePageNumber + 1)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.pagerBtnText}>Next Page</Text>
+                        <MizanIcon name="arrow-right" size={15} color={colors.primary} />
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Translation & MIZAN AI Bar */}
+                    <View style={styles.pageActionRow}>
+                      <TouchableOpacity
+                        style={styles.subChip}
+                        onPress={() => setShowTranslation((prev) => !prev)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.subChipText}>
+                          {showTranslation ? 'Hide English Translation' : 'Show English Translation'}
+                        </Text>
+                      </TouchableOpacity>
 
                       <TouchableOpacity
                         style={styles.aiLinkBtn}
                         onPress={() =>
                           askAI(
-                            `Explain Surah ${selectedChapter.nameSimple} (${v.verseKey}): "${v.translation}"`
+                            `Explain the key themes and guidance in Qur'an Mushaf Page ${activePageNumber} (${mushafBlocks[0]?.surahName || 'Holy Quran'}).`
                           )
                         }
                         activeOpacity={0.8}
                       >
                         <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
-                        <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
-                        <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
+                        <Text style={styles.aiLinkText}>Explain Page</Text>
                       </TouchableOpacity>
                     </View>
-                  ))}
+
+                    {showTranslation && (
+                      <View style={styles.card}>
+                        <Text style={styles.cardTitle}>
+                          English Translation · Page {activePageNumber}
+                        </Text>
+                        {mushafPage.verses.map((v) => (
+                          <View key={v.verseKey} style={styles.translationLine}>
+                            <Text style={styles.translationKey}>{v.verseKey}</Text>
+                            <Text style={styles.translationBody}>{v.translation}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </>
+                )}
               </>
             )}
           </>
         )}
 
-        {/* ════════════════════ HADITH ════════════════════ */}
+        {/* ════════════════════ HADITH (TOP 6 BOOKS -> SERIAL CHAPTERS -> SERIAL HADITHS) ════════════════════ */}
         {activeTab === 'hadith' && (
           <>
-            {/* Book selector horizontal pills */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizList}>
-              {HADITH_BOOKS.map((book) => {
-                const active = selectedBookId === book.id;
-                return (
+            {/* Level 1: Clean List of Top 6 Authentic Hadith Collections */}
+            {!selectedBook && (
+              <>
+                <View style={styles.sectionIntroCard}>
+                  <Text style={styles.sectionIntroTitle}>Kutub al-Sittah · The Six Canonical Collections</Text>
+                  <Text style={styles.sectionIntroSub}>
+                    Select any collection below to browse books and narrations in strict serial order.
+                  </Text>
+                </View>
+
+                {HADITH_BOOKS.map((book) => (
                   <TouchableOpacity
                     key={book.id}
-                    style={[styles.subChip, active && styles.subChipActive]}
-                    onPress={() => handleSelectBook(book.id)}
-                    activeOpacity={0.8}
+                    style={styles.surahRowCard}
+                    onPress={() => openHadithBook(book)}
+                    activeOpacity={0.82}
                   >
-                    <Text style={[styles.subChipText, active && styles.subChipTextActive]}>
-                      {book.shortLabel}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-              <TouchableOpacity
-                style={[styles.subChip, selectedBookId === 'zakat' && styles.subChipActive]}
-                onPress={() => handleSelectBook('zakat')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.subChipText, selectedBookId === 'zakat' && styles.subChipTextActive]}>
-                  Zakat Core
-                </Text>
-              </TouchableOpacity>
-            </ScrollView>
-
-            {selectedBookId === 'zakat' &&
-              HADITH_COLLECTION.map((hadith) => (
-                <View key={hadith.id} style={styles.card}>
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.pill}>
-                      <Text style={styles.pillText}>{hadith.collection}</Text>
+                    <View style={styles.surahBadge}>
+                      <Text style={styles.surahBadgeText}>{book.rank}</Text>
                     </View>
-                    <Text style={styles.topicText}>{hadith.narrator}</Text>
-                  </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.surahName}>{book.name}</Text>
+                      <Text style={styles.surahSub}>{book.subtitle}</Text>
+                    </View>
+                    <View style={styles.surahRight}>
+                      <Text style={styles.surahArabic}>{book.arabicName}</Text>
+                      <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </>
+            )}
 
-                  <Text style={styles.cardTitle}>{hadith.title}</Text>
-
-                  <View style={styles.arabicBox}>
-                    <Text style={styles.arabicText}>{hadith.arabic}</Text>
-                  </View>
-
-                  <Text style={styles.translationText}>&ldquo;{hadith.translation}&rdquo;</Text>
-
+            {/* Level 2: Chapters inside Selected Book (Serially 1, 2, 3...) */}
+            {selectedBook && !selectedHadithChapter && (
+              <>
+                <View style={styles.readerBanner}>
                   <TouchableOpacity
-                    style={styles.aiLinkBtn}
-                    onPress={() => askAI(hadith.aiPrompt)}
+                    style={styles.backPill}
+                    onPress={() => setSelectedBook(null)}
                     activeOpacity={0.8}
                   >
-                    <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
-                    <Text style={styles.aiLinkText}>Explain with MIZAN AI</Text>
-                    <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
+                    <MizanIcon name="arrow-left" size={15} color={colors.primary} />
+                    <Text style={styles.backPillText}>Collections</Text>
                   </TouchableOpacity>
-                </View>
-              ))}
 
-            {selectedBookId !== 'zakat' && (
-              <>
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={styles.readerTitle}>{selectedBook.name}</Text>
+                    <Text style={styles.readerSub}>{selectedBook.arabicName}</Text>
+                  </View>
+                </View>
+
                 <View style={styles.searchRow}>
                   <View style={[styles.searchBar, { flex: 1 }]}>
                     <MizanIcon name="search" size={17} color={colors.textMuted} />
                     <TextInput
                       style={styles.searchInput}
-                      placeholder="Filter text or enter Hadith # (e.g. 1035)..."
+                      placeholder="Filter chapters or jump to Hadith #..."
                       placeholderTextColor={colors.textMuted}
-                      value={hadithSearch}
+                      value={hadithLookupInput || chapterQuery}
                       onChangeText={(txt) => {
-                        setHadithSearch(txt);
-                        if (!txt.trim()) setSingleHadithResult(null);
+                        if (/^\d+$/.test(txt.trim())) {
+                          setHadithLookupInput(txt);
+                          setChapterQuery('');
+                        } else {
+                          setHadithLookupInput('');
+                          setChapterQuery(txt);
+                        }
                       }}
-                      onSubmitEditing={handleHadithLookup}
+                      onSubmitEditing={handleHadithNumberLookup}
                       returnKeyType="search"
                     />
                   </View>
-                  {/^\d+$/.test(hadithSearch.trim()) && (
-                    <TouchableOpacity style={styles.lookupBtn} onPress={handleHadithLookup} activeOpacity={0.85}>
+                  {/^\d+$/.test(hadithLookupInput.trim()) && (
+                    <TouchableOpacity
+                      style={styles.lookupBtn}
+                      onPress={handleHadithNumberLookup}
+                      activeOpacity={0.85}
+                    >
                       <Text style={styles.lookupBtnText}>Find #</Text>
                     </TouchableOpacity>
                   )}
                 </View>
 
-                {hadithPayload && hadithPayload.sections.length > 0 && !singleHadithResult && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.horizList}
-                  >
-                    {hadithPayload.sections.slice(0, 30).map((sec) => {
-                      const active = sec.number === selectedSection;
-                      return (
-                        <TouchableOpacity
-                          key={sec.number}
-                          style={[styles.secChip, active && styles.secChipActive]}
-                          onPress={() => {
-                            setSelectedSection(sec.number);
-                            loadHadithSection(selectedBookId, sec.number);
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={[styles.secChipText, active && styles.secChipTextActive]} numberOfLines={1}>
-                            {sec.number}. {sec.title}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
+                {chaptersMetaLoading && (
+                  <View style={styles.stateBox}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.stateText}>Loading {selectedBook.name} chapters…</Text>
+                  </View>
                 )}
+
+                {chaptersMetaError && !chaptersMetaLoading && (
+                  <View style={styles.stateBox}>
+                    <Text style={styles.stateError}>{chaptersMetaError}</Text>
+                    <TouchableOpacity
+                      style={styles.retryBtn}
+                      onPress={() => openHadithBook(selectedBook)}
+                    >
+                      <Text style={styles.retryBtnText}>Retry</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {!chaptersMetaLoading &&
+                  filteredBookChapters.map((ch) => (
+                    <TouchableOpacity
+                      key={ch.number}
+                      style={styles.surahRowCard}
+                      onPress={() => openHadithChapter(ch)}
+                      activeOpacity={0.82}
+                    >
+                      <View style={styles.surahBadge}>
+                        <Text style={styles.surahBadgeText}>{ch.number}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.surahName}>{ch.title}</Text>
+                        {ch.hadithStart && ch.hadithEnd && (
+                          <Text style={styles.surahSub}>
+                            Hadiths #{ch.hadithStart} – #{ch.hadithEnd}
+                          </Text>
+                        )}
+                      </View>
+                      <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  ))}
+              </>
+            )}
+
+            {/* Level 3: Serial Hadiths inside Selected Chapter */}
+            {selectedBook && selectedHadithChapter && (
+              <>
+                <View style={styles.readerBanner}>
+                  <TouchableOpacity
+                    style={styles.backPill}
+                    onPress={() => {
+                      setSelectedHadithChapter(null);
+                      setSingleHadithResult(null);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MizanIcon name="arrow-left" size={15} color={colors.primary} />
+                    <Text style={styles.backPillText}>Chapters</Text>
+                  </TouchableOpacity>
+
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={styles.readerTitle} numberOfLines={1}>
+                      {selectedHadithChapter.number > 0
+                        ? `${selectedHadithChapter.number}. ${selectedHadithChapter.title}`
+                        : selectedHadithChapter.title}
+                    </Text>
+                    <Text style={styles.readerSub}>{selectedBook.name}</Text>
+                  </View>
+                </View>
 
                 {hadithLoading && (
                   <View style={styles.stateBox}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.stateText}>Loading authentic narrations…</Text>
+                    <Text style={styles.stateText}>Loading narrations in order…</Text>
                   </View>
                 )}
 
@@ -672,7 +889,7 @@ export default function ScriptureScreen() {
                     <Text style={styles.stateError}>{hadithError}</Text>
                     <TouchableOpacity
                       style={styles.retryBtn}
-                      onPress={() => loadHadithSection(selectedBookId, selectedSection)}
+                      onPress={() => openHadithChapter(selectedHadithChapter)}
                     >
                       <Text style={styles.retryBtnText}>Retry</Text>
                     </TouchableOpacity>
@@ -718,19 +935,18 @@ export default function ScriptureScreen() {
 
                 {!hadithLoading &&
                   !singleHadithResult &&
-                  filteredHadiths.slice(0, 35).map((h) => {
-                    const bookLabel = hadithPayload?.bookName || selectedBookId;
+                  hadithPayload?.hadiths.map((h, idx) => {
                     const primaryGrade = h.grades?.[0]?.grade;
                     return (
-                      <View key={`${h.hadithNumber}`} style={styles.card}>
+                      <View key={`${h.hadithNumber}-${idx}`} style={styles.card}>
                         <View style={styles.cardTopRow}>
                           <View style={styles.pill}>
                             <Text style={styles.pillText}>
-                              {bookLabel} · #{h.hadithNumber}
+                              #{h.hadithNumber} · Serial {idx + 1}
                             </Text>
                           </View>
                           <Text style={styles.gradeText}>
-                            {primaryGrade || hadithPayload?.sectionTitle || ''}
+                            {primaryGrade || selectedHadithChapter.title}
                           </Text>
                         </View>
 
@@ -746,7 +962,7 @@ export default function ScriptureScreen() {
                           style={styles.aiLinkBtn}
                           onPress={() =>
                             askAI(
-                              `Explain Hadith #${h.hadithNumber} from ${bookLabel}: "${h.english.slice(0, 260)}"`
+                              `Explain Hadith #${h.hadithNumber} from ${selectedBook.name}: "${h.english.slice(0, 260)}"`
                             )
                           }
                           activeOpacity={0.8}
@@ -763,13 +979,16 @@ export default function ScriptureScreen() {
           </>
         )}
 
-        {/* ════════════════════ ADHKAR ════════════════════ */}
+        {/* ════════════════════ ADHKAR (ORGANIZED TITLE CARDS -> CLICK TO OPEN) ════════════════════ */}
         {activeTab === 'adhkar' && (
           <>
             <View style={styles.subChipRow}>
               <TouchableOpacity
                 style={[styles.subChip, adhkarMode === 'featured' && styles.subChipActive]}
-                onPress={() => setAdhkarMode('featured')}
+                onPress={() => {
+                  setAdhkarMode('featured');
+                  setSelectedHisnCategory(null);
+                }}
                 activeOpacity={0.8}
               >
                 <Text style={[styles.subChipText, adhkarMode === 'featured' && styles.subChipTextActive]}>
@@ -778,7 +997,10 @@ export default function ScriptureScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.subChip, adhkarMode === 'hisn' && styles.subChipActive]}
-                onPress={() => setAdhkarMode('hisn')}
+                onPress={() => {
+                  setAdhkarMode('hisn');
+                  setSelectedFeaturedDhikr(null);
+                }}
                 activeOpacity={0.8}
               >
                 <Text style={[styles.subChipText, adhkarMode === 'hisn' && styles.subChipTextActive]}>
@@ -787,30 +1009,74 @@ export default function ScriptureScreen() {
               </TouchableOpacity>
             </View>
 
-            {adhkarMode === 'featured' &&
-              ADHKAR_COLLECTION.map((dhikr) => (
-                <View key={dhikr.id} style={styles.card}>
+            {/* Featured Daily: Title List */}
+            {adhkarMode === 'featured' && !selectedFeaturedDhikr && (
+              <>
+                {ADHKAR_COLLECTION.map((dhikr, idx) => (
+                  <TouchableOpacity
+                    key={dhikr.id}
+                    style={styles.surahRowCard}
+                    onPress={() => {
+                      setSelectedFeaturedDhikr(dhikr);
+                      scrollRef.current?.scrollTo({ y: 0, animated: false });
+                    }}
+                    activeOpacity={0.82}
+                  >
+                    <View style={styles.surahBadge}>
+                      <Text style={styles.surahBadgeText}>{idx + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.surahName}>{dhikr.title}</Text>
+                      <Text style={styles.surahSub}>
+                        {dhikr.category} · ×{dhikr.targetCount} · {dhikr.source}
+                      </Text>
+                    </View>
+                    <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                ))}
+              </>
+            )}
+
+            {/* Featured Daily: Focused Reader when clicked */}
+            {adhkarMode === 'featured' && selectedFeaturedDhikr && (
+              <>
+                <View style={styles.readerBanner}>
+                  <TouchableOpacity
+                    style={styles.backPill}
+                    onPress={() => setSelectedFeaturedDhikr(null)}
+                    activeOpacity={0.8}
+                  >
+                    <MizanIcon name="arrow-left" size={15} color={colors.primary} />
+                    <Text style={styles.backPillText}>Featured</Text>
+                  </TouchableOpacity>
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={styles.readerTitle} numberOfLines={1}>
+                      {selectedFeaturedDhikr.title}
+                    </Text>
+                    <Text style={styles.readerSub}>{selectedFeaturedDhikr.source}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.card}>
                   <View style={styles.cardTopRow}>
                     <View style={styles.pill}>
-                      <Text style={styles.pillText}>{dhikr.category}</Text>
+                      <Text style={styles.pillText}>{selectedFeaturedDhikr.category}</Text>
                     </View>
-                    <Text style={styles.topicText}>{dhikr.source}</Text>
+                    <Text style={styles.topicText}>Repeat ×{selectedFeaturedDhikr.targetCount}</Text>
                   </View>
-
-                  <Text style={styles.cardTitle}>{dhikr.title}</Text>
 
                   <View style={styles.arabicBox}>
-                    <Text style={styles.arabicText}>{dhikr.arabic}</Text>
+                    <Text style={styles.arabicText}>{selectedFeaturedDhikr.arabic}</Text>
                   </View>
 
-                  <Text style={styles.translitText}>{dhikr.transliteration}</Text>
-                  <Text style={styles.translationText}>{dhikr.translation}</Text>
+                  <Text style={styles.translitText}>{selectedFeaturedDhikr.transliteration}</Text>
+                  <Text style={styles.translationText}>{selectedFeaturedDhikr.translation}</Text>
 
-                  {renderTasbihRow(dhikr.id, dhikr.targetCount)}
+                  {renderTasbihRow(selectedFeaturedDhikr.id, selectedFeaturedDhikr.targetCount)}
 
                   <TouchableOpacity
                     style={styles.aiLinkBtn}
-                    onPress={() => askAI(dhikr.aiPrompt)}
+                    onPress={() => askAI(selectedFeaturedDhikr.aiPrompt)}
                     activeOpacity={0.8}
                   >
                     <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
@@ -818,25 +1084,32 @@ export default function ScriptureScreen() {
                     <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
                   </TouchableOpacity>
                 </View>
-              ))}
+              </>
+            )}
 
-            {adhkarMode === 'hisn' && (
+            {/* Full Hisn al-Muslim (132): Compact Title Cards */}
+            {adhkarMode === 'hisn' && !selectedHisnCategory && (
               <>
                 <View style={styles.searchBar}>
                   <MizanIcon name="search" size={17} color={colors.textMuted} />
                   <TextInput
                     style={styles.searchInput}
-                    placeholder="Search 132 Hisn al-Muslim categories (e.g. morning, sleep, travel)..."
+                    placeholder="Search 132 chapters (e.g. morning, sleep)..."
                     placeholderTextColor={colors.textMuted}
                     value={adhkarQuery}
                     onChangeText={setAdhkarQuery}
                   />
+                  {adhkarQuery.length > 0 && (
+                    <TouchableOpacity onPress={() => setAdhkarQuery('')}>
+                      <MizanIcon name="close-circle" size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  )}
                 </View>
 
                 {adhkarLoading && (
                   <View style={styles.stateBox}>
                     <ActivityIndicator size="small" color={colors.primary} />
-                    <Text style={styles.stateText}>Loading Hisn al-Muslim…</Text>
+                    <Text style={styles.stateText}>Loading complete Hisn al-Muslim…</Text>
                   </View>
                 )}
 
@@ -849,66 +1122,98 @@ export default function ScriptureScreen() {
                   </View>
                 )}
 
-                {!adhkarLoading && filteredAdhkarCats.length > 0 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.horizList}
-                  >
-                    {filteredAdhkarCats.slice(0, 40).map((cat) => {
-                      const active = selectedAdhkarCat?.id === cat.id;
-                      return (
-                        <TouchableOpacity
-                          key={cat.id}
-                          style={[styles.secChip, active && styles.secChipActive]}
-                          onPress={() => setSelectedAdhkarCat(cat)}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={[styles.secChipText, active && styles.secChipTextActive]} numberOfLines={1}>
-                            {cat.title}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-
                 {!adhkarLoading &&
-                  selectedAdhkarCat &&
-                  selectedAdhkarCat.entries.map((item) => (
-                    <View key={item.id} style={styles.card}>
-                      <View style={styles.cardTopRow}>
-                        <View style={styles.pill}>
-                          <Text style={styles.pillText}>{item.categoryTitle}</Text>
-                        </View>
-                        <Text style={styles.topicText}>×{item.targetCount}</Text>
-                      </View>
-
-                      {item.arabic.length > 0 && (
-                        <View style={styles.arabicBox}>
-                          <Text style={styles.arabicText}>{item.arabic}</Text>
-                        </View>
-                      )}
-
-                      <Text style={styles.translationText}>{item.english}</Text>
-
-                      {renderTasbihRow(item.id, item.targetCount)}
-
+                  filteredAdhkarCats.map((cat, idx) => {
+                    const cleanTitle = cat.title
+                      ? cat.title.charAt(0).toUpperCase() + cat.title.slice(1)
+                      : cat.title;
+                    return (
                       <TouchableOpacity
-                        style={styles.aiLinkBtn}
-                        onPress={() =>
-                          askAI(
-                            `Explain the virtue and meaning of this remembrance from Hisn al-Muslim (${item.categoryTitle}): "${item.english.slice(0, 220)}"`
-                          )
-                        }
-                        activeOpacity={0.8}
+                        key={cat.id}
+                        style={styles.surahRowCard}
+                        onPress={() => {
+                          setSelectedHisnCategory(cat);
+                          scrollRef.current?.scrollTo({ y: 0, animated: false });
+                        }}
+                        activeOpacity={0.82}
                       >
-                        <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
-                        <Text style={styles.aiLinkText}>Virtue &amp; Explanation</Text>
-                        <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
+                        <View style={styles.surahBadge}>
+                          <Text style={styles.surahBadgeText}>{idx + 1}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.surahName}>{cleanTitle}</Text>
+                          <Text style={styles.surahSub}>
+                            {cat.entries.length}{' '}
+                            {cat.entries.length === 1 ? 'Supplication' : 'Supplications'}
+                            {cat.arabicTitle ? ` · ${cat.arabicTitle}` : ''}
+                          </Text>
+                        </View>
+                        <MizanIcon name="chevron-right" size={16} color={colors.textMuted} />
                       </TouchableOpacity>
+                    );
+                  })}
+              </>
+            )}
+
+            {/* Full Hisn al-Muslim: Focused Category Reader when clicked */}
+            {adhkarMode === 'hisn' && selectedHisnCategory && (
+              <>
+                <View style={styles.readerBanner}>
+                  <TouchableOpacity
+                    style={styles.backPill}
+                    onPress={() => setSelectedHisnCategory(null)}
+                    activeOpacity={0.8}
+                  >
+                    <MizanIcon name="arrow-left" size={15} color={colors.primary} />
+                    <Text style={styles.backPillText}>Chapters</Text>
+                  </TouchableOpacity>
+
+                  <View style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={styles.readerTitle} numberOfLines={1}>
+                      {selectedHisnCategory.title}
+                    </Text>
+                    {selectedHisnCategory.arabicTitle.length > 0 && (
+                      <Text style={styles.readerSub}>{selectedHisnCategory.arabicTitle}</Text>
+                    )}
+                  </View>
+                </View>
+
+                {selectedHisnCategory.entries.map((item, idx) => (
+                  <View key={item.id} style={styles.card}>
+                    <View style={styles.cardTopRow}>
+                      <View style={styles.pill}>
+                        <Text style={styles.pillText}>
+                          Dhikr {idx + 1} of {selectedHisnCategory.entries.length}
+                        </Text>
+                      </View>
+                      <Text style={styles.topicText}>×{item.targetCount}</Text>
                     </View>
-                  ))}
+
+                    {item.arabic.length > 0 && (
+                      <View style={styles.arabicBox}>
+                        <Text style={styles.arabicText}>{item.arabic}</Text>
+                      </View>
+                    )}
+
+                    <Text style={styles.translationText}>{item.english}</Text>
+
+                    {renderTasbihRow(item.id, item.targetCount)}
+
+                    <TouchableOpacity
+                      style={styles.aiLinkBtn}
+                      onPress={() =>
+                        askAI(
+                          `Explain the virtue and meaning of this remembrance from Hisn al-Muslim (${item.categoryTitle}): "${item.english.slice(0, 220)}"`
+                        )
+                      }
+                      activeOpacity={0.8}
+                    >
+                      <MizanIcon name="ai-star" size={14} color={colors.white} accentColor={colors.secondaryLight} />
+                      <Text style={styles.aiLinkText}>Virtue &amp; Explanation</Text>
+                      <MizanIcon name="arrow-right" size={14} color={colors.secondaryLight} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
               </>
             )}
           </>
@@ -967,12 +1272,9 @@ const styles = StyleSheet.create({
 
   subChipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 2,
-  },
-  horizList: {
-    gap: 8,
-    paddingVertical: 2,
   },
   subChip: {
     paddingHorizontal: 14,
@@ -993,28 +1295,6 @@ const styles = StyleSheet.create({
   },
   subChipTextActive: {
     color: colors.primary,
-  },
-
-  secChip: {
-    maxWidth: 210,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.cream,
-    borderWidth: 1,
-    borderColor: colors.borderGold,
-  },
-  secChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  secChipText: {
-    fontFamily: typography.bodyMedium,
-    fontSize: 12,
-    color: colors.goldText,
-  },
-  secChipTextActive: {
-    color: colors.white,
   },
 
   searchRow: {
@@ -1052,6 +1332,82 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
 
+  pageJumpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  openMushafBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  openMushafBtnText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12.5,
+    color: colors.white,
+  },
+  pageJumpInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingLeft: 10,
+    paddingRight: 4,
+    paddingVertical: 4,
+    gap: 6,
+  },
+  pageJumpInput: {
+    width: 62,
+    fontFamily: typography.bodyMedium,
+    fontSize: 12.5,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    paddingVertical: 4,
+  },
+  pageGoBtn: {
+    backgroundColor: colors.goldTint,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  pageGoBtnText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12,
+    color: colors.goldText,
+  },
+
+  sectionIntroCard: {
+    backgroundColor: colors.emeraldTint,
+    borderRadius: borderRadius.xl,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.primary + '25',
+  },
+  sectionIntroTitle: {
+    fontFamily: typography.headingMedium,
+    fontSize: 15.5,
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  sectionIntroSub: {
+    fontFamily: typography.body,
+    fontSize: 12.5,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+
   surahRowCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1086,6 +1442,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.body,
     fontSize: 12,
     color: colors.textMuted,
+    textAlign: 'left',
     marginTop: 2,
   },
   surahRight: {
@@ -1133,10 +1490,144 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: colors.textMuted,
   },
-  readerArabicName: {
-    fontSize: 18,
-    fontWeight: '700',
+
+  // ── Authentic Madinah Mushaf Sheet ──
+  mushafSheet: {
+    backgroundColor: colors.cream,
+    borderRadius: borderRadius.xl,
+    padding: 8,
+    borderWidth: 1.5,
+    borderColor: colors.secondary,
+    shadowColor: '#0A2218',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  mushafInnerFrame: {
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    backgroundColor: '#FFFDF7',
+  },
+  mushafBlock: {
+    marginBottom: spacing.sm,
+  },
+  surahOrnamentBanner: {
+    backgroundColor: colors.emeraldTint,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    borderRadius: borderRadius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  surahOrnamentArabic: {
+    fontFamily: typography.arabicMushaf,
+    fontSize: 22,
+    color: colors.primary,
+    textAlign: 'center',
+  },
+  surahOrnamentEnglish: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 11,
     color: colors.goldText,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginTop: 2,
+  },
+  bismillahText: {
+    fontFamily: typography.arabicMushaf,
+    fontSize: 22,
+    lineHeight: 40,
+    color: colors.primary,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  mushafProse: {
+    textAlign: 'justify',
+    writingDirection: 'rtl',
+    lineHeight: 46,
+  },
+  mushafArabicSpan: {
+    fontFamily: typography.arabicMushaf,
+    fontSize: 24,
+    color: colors.textPrimary,
+  },
+  mushafMarkerSpan: {
+    fontFamily: typography.arabicMushaf,
+    fontSize: 19,
+    color: colors.goldText,
+  },
+  mushafFooter: {
+    paddingTop: 8,
+    paddingBottom: 2,
+    alignItems: 'center',
+  },
+  mushafFooterText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 11.5,
+    color: colors.goldText,
+  },
+
+  pagerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pagerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.emeraldTint,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: borderRadius.full,
+  },
+  pagerBtnDisabled: {
+    opacity: 0.4,
+  },
+  pagerBtnText: {
+    fontFamily: typography.bodySemiBold,
+    fontSize: 12.5,
+    color: colors.primary,
+  },
+  pagerMiddle: {
+    fontFamily: typography.bodyBold,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+
+  pageActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  translationLine: {
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  translationKey: {
+    fontFamily: typography.bodyBold,
+    fontSize: 11.5,
+    color: colors.goldText,
+    marginBottom: 2,
+  },
+  translationBody: {
+    fontFamily: typography.body,
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: colors.textSecondary,
   },
 
   stateBox: {

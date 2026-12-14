@@ -32,4 +32,5 @@ export const typography = {
     default: 'Inter_700Bold, -apple-system, BlinkMacSystemFont, sans-serif',
   })!,
   mono: Platform.select({ ios: 'Courier', android: 'monospace', default: 'monospace' })!,
+  arabicMushaf: 'UthmanicHafs',
 };

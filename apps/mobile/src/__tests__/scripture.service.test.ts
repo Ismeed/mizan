@@ -15,12 +15,34 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fetchHadithJsonWithFallback, scriptureService } from '../services/scripture.service';
+import {
+  fetchHadithJsonWithFallback,
+  HADITH_BOOKS,
+  SURAH_START_PAGES,
+  scriptureService,
+} from '../services/scripture.service';
 
-describe('Scripture Service (Quran, Hadith .min.json fallback & Adhkar)', () => {
+describe('Scripture Service (Mushaf Pages, Top 6 Serial Hadith & Hisn al-Muslim)', () => {
   beforeEach(async () => {
     await (AsyncStorage as any).clear();
     jest.restoreAllMocks();
+  });
+
+  test('provides exact 114 Surah start pages and Top 6 Kutub al-Sittah books', () => {
+    expect(SURAH_START_PAGES.length).toBe(114);
+    expect(SURAH_START_PAGES[0]).toBe(1);
+    expect(SURAH_START_PAGES[1]).toBe(2);
+    expect(SURAH_START_PAGES[113]).toBe(604);
+
+    expect(HADITH_BOOKS.length).toBe(6);
+    expect(HADITH_BOOKS.map((b) => b.id)).toEqual([
+      'bukhari',
+      'muslim',
+      'abudawud',
+      'tirmidhi',
+      'nasai',
+      'ibnmajah',
+    ]);
   });
 
   test('fetchHadithJsonWithFallback falls back from .min.json to .json when minified URL fails', async () => {
@@ -46,34 +68,84 @@ describe('Scripture Service (Quran, Hadith .min.json fallback & Adhkar)', () => 
     expect(String(fetchMock.mock.calls[1][0])).toContain('1035.json');
   });
 
-  test('getQuranChapters maps 114 surahs cleanly from fallback when local backend is offline', async () => {
+  test('sorts Hadith book chapters and section narrations strictly serially', async () => {
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
       const url = String(input);
-      if (url.includes('/scripture/quran/chapters')) {
-        throw new Error('ECONNREFUSED');
+      if (url.includes('info.min.json')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            bukhari: {
+              metadata: {
+                name: 'Sahih al Bukhari',
+                sections: { '2': 'Belief', '0': '', '1': 'Revelation' },
+                section_details: {
+                  '1': { hadithnumber_first: 1, hadithnumber_last: 7 },
+                  '2': { hadithnumber_first: 8, hadithnumber_last: 58 },
+                },
+              },
+            },
+          }),
+        } as Response;
       }
       return {
         ok: true,
         status: 200,
         json: async () => ({
-          data: [
-            {
-              number: 1,
-              englishName: 'Al-Faatiha',
-              name: 'الفاتحة',
-              englishNameTranslation: 'The Opening',
-              numberOfAyahs: 7,
-              revelationType: 'Meccan',
-            },
+          metadata: { name: 'Sahih al Bukhari', section: { '1': 'Revelation' } },
+          hadiths: [
+            { hadithnumber: 3, text: 'Third' },
+            { hadithnumber: 1, text: 'First' },
+            { hadithnumber: 2, text: 'Second' },
           ],
         }),
       } as Response;
     });
 
-    const chapters = await scriptureService.getQuranChapters();
-    expect(chapters.length).toBe(1);
-    expect(chapters[0].nameSimple).toBe('Al-Faatiha');
-    expect(chapters[0].versesCount).toBe(7);
+    const chapters = await scriptureService.getHadithBookChapters('bukhari');
+    expect(chapters.map((c) => c.number)).toEqual([1, 2]);
+
+    const section = await scriptureService.getHadithSection('bukhari', 1);
+    expect(section.hadiths.map((h) => h.hadithNumber)).toEqual([1, 2, 3]);
+  });
+
+  test('getQuranMushafPage strips duplicate leading Bismillah on Surah 2 page 2', async () => {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+      const url = String(input);
+      if (url.endsWith('/surah')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [{ number: 2, englishName: 'Al-Baqara', name: 'سُورَةُ البَقَرَةِ', englishNameTranslation: 'The Cow', numberOfAyahs: 286, revelationType: 'Medinan' }],
+          }),
+        } as Response;
+      }
+      if (url.includes('/page/2/quran-uthmani')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              ayahs: [
+                { number: 8, numberInSurah: 1, juz: 1, text: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ الٓمٓ', surah: { number: 2, englishName: 'Al-Baqara', name: 'سُورَةُ البَقَرَةِ' } },
+              ],
+            },
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { ayahs: [{ text: 'Alif, Lam, Meem.' }] } }),
+      } as Response;
+    });
+
+    const page = await scriptureService.getQuranMushafPage(2);
+    expect(page.pageNumber).toBe(2);
+    expect(page.verses[0].arabic).toBe('الٓمٓ');
+    expect(page.verses[0].translation).toBe('Alif, Lam, Meem.');
   });
 
   test('getAdhkarCategories merges English and Arabic Hisn al-Muslim items by ID', async () => {
@@ -84,11 +156,7 @@ describe('Scripture Service (Quran, Hadith .min.json fallback & Adhkar)', () => 
           ok: true,
           status: 200,
           json: async () => [
-            {
-              id: 27,
-              category: 'Morning and Evening',
-              array: [{ id: 1, text: 'Ayat al-Kursi', count: 1 }],
-            },
+            { id: 27, category: 'Morning and Evening', array: [{ id: 1, text: 'Ayat al-Kursi', count: 1 }] },
           ],
         } as Response;
       }
@@ -96,11 +164,7 @@ describe('Scripture Service (Quran, Hadith .min.json fallback & Adhkar)', () => 
         ok: true,
         status: 200,
         json: async () => [
-          {
-            id: 27,
-            category: 'أذكار الصباح والمساء',
-            array: [{ id: 1, text: 'آية الكرسي', count: 1 }],
-          },
+          { id: 27, category: 'أذكار الصباح والمساء', array: [{ id: 1, text: 'آية الكرسي', count: 1 }] },
         ],
       } as Response;
     });

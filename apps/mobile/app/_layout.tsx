@@ -112,6 +112,7 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    UthmanicHafs: require('../assets/fonts/UthmanicHafs.ttf'),
   });
 
   // ── Step 1: Restore persisted session on startup ──────────────────────────
