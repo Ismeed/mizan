@@ -14,7 +14,7 @@ import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { profileService } from './profile.service';
 import { preferenceService } from './preference.service';
 import type { Session, User } from '@supabase/supabase-js';
@@ -97,6 +97,39 @@ export function googleUserNeedsNameConfirmation(user: User | null | undefined): 
   return !firstName || firstName.length < 2;
 }
 
+/**
+ * Extract OAuth parameters (`code`, tokens, or `error_description`) from both
+ * the query string and URL hash fragment without relying on strict URL scheme
+ * parsing quirks across JS runtimes.
+ */
+export function parseOAuthCallbackParams(callbackUrl: string): {
+  code: string | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  errorDescription: string | null;
+} {
+  const withoutFragment = callbackUrl.split('#')[0] ?? '';
+  const queryString = withoutFragment.includes('?')
+    ? withoutFragment.slice(withoutFragment.indexOf('?') + 1)
+    : '';
+  const fragmentString = callbackUrl.includes('#')
+    ? callbackUrl.slice(callbackUrl.indexOf('#') + 1)
+    : '';
+
+  const queryParams = new URLSearchParams(queryString);
+  const hashParams = new URLSearchParams(fragmentString);
+
+  const getParam = (key: string): string | null =>
+    queryParams.get(key) ?? hashParams.get(key);
+
+  return {
+    code: getParam('code'),
+    accessToken: getParam('access_token'),
+    refreshToken: getParam('refresh_token'),
+    errorDescription: getParam('error_description') ?? getParam('error'),
+  };
+}
+
 // ── Auth Service ──────────────────────────────────────────────────────────────
 
 export const authSupabaseService = {
@@ -124,12 +157,73 @@ export const authSupabaseService = {
   // ── Google OAuth ────────────────────────────────────────────────────────────
 
   /**
+   * Complete OAuth sign-in from a callback URL returned by Chrome Custom Tabs
+   * or an Android deep link (`mizan://auth/callback`).
+   */
+  async completeOAuthFromUrl(callbackUrl: string): Promise<AuthResult | null> {
+    const { code, accessToken, refreshToken, errorDescription } =
+      parseOAuthCallbackParams(callbackUrl);
+
+    if (errorDescription) {
+      throw new Error(errorDescription);
+    }
+
+    // Try code-based exchange first (PKCE), then implicit hash params
+    if (code) {
+      const { data: exchangeData, error: exchangeError } =
+        await supabase.auth.exchangeCodeForSession(code);
+      if (exchangeError || !exchangeData.session) {
+        if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: EXCHANGE_FAILED');
+        throw new Error(exchangeError?.message ?? 'Failed to exchange code for session');
+      }
+      await preferenceService.createDefaultPreferences(exchangeData.user.id).catch(() => {});
+      const profile = await profileService.getCurrentProfile();
+
+      if (__DEV__) {
+        console.log('[GoogleOAuth] OAuth Result Status: SUCCESS');
+        console.log('[GoogleOAuth] Session Exists:', !!exchangeData.session);
+        console.log('[GoogleOAuth] User Metadata Exists:', !!exchangeData.user?.user_metadata);
+      }
+
+      return { session: exchangeData.session, user: exchangeData.user, profile };
+    }
+
+    if (accessToken && refreshToken) {
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+      if (sessionError || !sessionData.session || !sessionData.user) {
+        if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: TOKEN_SET_FAILED');
+        throw new Error(sessionError?.message ?? 'Failed to establish session from tokens');
+      }
+      await preferenceService.createDefaultPreferences(sessionData.user.id).catch(() => {});
+      const profile = await profileService.getCurrentProfile();
+
+      if (__DEV__) {
+        console.log('[GoogleOAuth] OAuth Result Status: SUCCESS');
+        console.log('[GoogleOAuth] Session Exists:', !!sessionData.session);
+        console.log('[GoogleOAuth] User Metadata Exists:', !!sessionData.user?.user_metadata);
+      }
+
+      return { session: sessionData.session, user: sessionData.user, profile };
+    }
+
+    if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: NO_TOKENS');
+    throw new Error('Google OAuth callback did not return usable tokens');
+  },
+
+  /**
    * Start Google OAuth flow using Supabase Auth.
    * Platform-aware:
    *   - Native: Uses PKCE + WebBrowser.openAuthSessionAsync with mizan:// scheme
    *   - Web: Redirects browser directly using window origin
    */
   async signInWithGoogle(): Promise<AuthResult | null> {
+    if (!isSupabaseConfigured()) {
+      throw new Error(
+        'Google Sign-In requires a configured Supabase project key (EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing in this build).'
+      );
+    }
+
     const redirectTo = getPlatformAwareRedirectUrl();
 
     if (__DEV__) {
@@ -174,61 +268,25 @@ export const authSupabaseService = {
       throw new Error(error?.message ?? 'Failed to start Google authentication');
     }
 
-    // Open browser for Google sign-in
-    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-
-    if (result.type !== 'success' || !result.url) {
-      if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: CANCELLED');
-      return null; // User cancelled or dismissed
+    if (Platform.OS === 'android') {
+      await WebBrowser.warmUpAsync().catch(() => {});
     }
 
-    // Extract auth tokens from the callback URL
-    const url    = new URL(result.url);
-    const code   = url.searchParams.get('code');
-    const hash   = result.url.split('#')[1] ?? '';
-    const params = new URLSearchParams(hash);
+    try {
+      // Open browser for Google sign-in
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
 
-    // Try code-based exchange first (PKCE), then implicit hash params
-    if (code) {
-      const { data: exchangeData, error: exchangeError } =
-        await supabase.auth.exchangeCodeForSession(code);
-      if (exchangeError || !exchangeData.session) {
-        if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: EXCHANGE_FAILED');
-        throw new Error(exchangeError?.message ?? 'Failed to exchange code for session');
-      }
-      const profile = await profileService.getCurrentProfile();
-
-      if (__DEV__) {
-        console.log('[GoogleOAuth] OAuth Result Status: SUCCESS');
-        console.log('[GoogleOAuth] Session Exists:', !!exchangeData.session);
-        console.log('[GoogleOAuth] User Metadata Exists:', !!exchangeData.user?.user_metadata);
+      if (result.type !== 'success' || !result.url) {
+        if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: CANCELLED');
+        return null; // User cancelled or dismissed
       }
 
-      return { session: exchangeData.session, user: exchangeData.user, profile };
+      return await authSupabaseService.completeOAuthFromUrl(result.url);
+    } finally {
+      if (Platform.OS === 'android') {
+        await WebBrowser.coolDownAsync().catch(() => {});
+      }
     }
-
-    const accessToken  = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-    if (accessToken && refreshToken) {
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-      if (sessionError || !sessionData.session) {
-        if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: TOKEN_SET_FAILED');
-        throw new Error(sessionError?.message ?? 'Failed to establish session from tokens');
-      }
-      const profile = await profileService.getCurrentProfile();
-
-      if (__DEV__) {
-        console.log('[GoogleOAuth] OAuth Result Status: SUCCESS');
-        console.log('[GoogleOAuth] Session Exists:', !!sessionData.session);
-        console.log('[GoogleOAuth] User Metadata Exists:', !!sessionData.user?.user_metadata);
-      }
-
-      return { session: sessionData.session, user: sessionData.user!, profile };
-    }
-
-    if (__DEV__) console.log('[GoogleOAuth] OAuth Result Status: NO_TOKENS');
-    throw new Error('Google OAuth callback did not return usable tokens');
   },
 
   // ── Email OTP ────────────────────────────────────────────────────────────────

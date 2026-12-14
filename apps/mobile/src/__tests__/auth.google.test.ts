@@ -10,7 +10,7 @@
  */
 
 import { Platform } from 'react-native';
-import { resolveGoogleFirstName, resolveGoogleFullName, googleUserNeedsNameConfirmation, getPlatformAwareRedirectUrl } from '../services/auth.supabase.service';
+import { resolveGoogleFirstName, resolveGoogleFullName, googleUserNeedsNameConfirmation, getPlatformAwareRedirectUrl, parseOAuthCallbackParams } from '../services/auth.supabase.service';
 
 describe('Google OAuth Platform & Session Tests', () => {
 
@@ -159,6 +159,30 @@ describe('Google OAuth Platform & Session Tests', () => {
       expect(resolveGoogleFullName(null)).toBe('');
     });
 
+  });
+
+  describe('OAuth Callback URL Parameter Parsing', () => {
+    test('extracts PKCE authorization code from mizan://auth/callback query string', () => {
+      const parsed = parseOAuthCallbackParams('mizan://auth/callback?code=pkce_code_123');
+      expect(parsed.code).toBe('pkce_code_123');
+      expect(parsed.errorDescription).toBeNull();
+    });
+
+    test('extracts implicit access_token and refresh_token from hash fragment', () => {
+      const parsed = parseOAuthCallbackParams(
+        'mizan://auth/callback#access_token=tok_abc&refresh_token=ref_xyz'
+      );
+      expect(parsed.accessToken).toBe('tok_abc');
+      expect(parsed.refreshToken).toBe('ref_xyz');
+      expect(parsed.code).toBeNull();
+    });
+
+    test('extracts error_description when OAuth provider returns an error', () => {
+      const parsed = parseOAuthCallbackParams(
+        'mizan://auth/callback?error=access_denied&error_description=User+cancelled+login'
+      );
+      expect(parsed.errorDescription).toBe('User cancelled login');
+    });
   });
 
 });

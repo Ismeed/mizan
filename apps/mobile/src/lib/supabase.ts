@@ -27,6 +27,14 @@ import type { Database } from '../types/database.types';
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://hobtpgryrvfhmvcwjgyj.supabase.co';
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sbp_dummy_key';
 
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    supabaseUrl &&
+    supabasePublishableKey &&
+    supabasePublishableKey !== 'sbp_dummy_key'
+  );
+}
+
 // ── Create and export the one singleton client ────────────────────────────────
 export const supabase = createClient<Database>(
   supabaseUrl,
@@ -36,6 +44,7 @@ export const supabase = createClient<Database>(
       storage:            AsyncStorage,
       autoRefreshToken:   true,
       persistSession:     true,
+      flowType:           Platform.OS === 'web' ? 'implicit' : 'pkce',
       detectSessionInUrl: Platform.OS === 'web',
     },
   }

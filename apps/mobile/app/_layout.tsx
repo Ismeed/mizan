@@ -50,6 +50,7 @@ function AuthGuard() {
 
     const segs            = (segments as string[]) ?? [];
     const inAuth          = segs[0] === '(auth)';
+    const inCallback      = segs[0] === 'auth' && segs[1] === 'callback';
     const inOnboarding    = inAuth && segs[1] === 'onboarding';
     const inSplash        = inAuth && segs[1] === 'splash';
     // confirm-name is a legitimate stop on the onboarding journey — the
@@ -58,7 +59,7 @@ function AuthGuard() {
 
     // ── Gate 2: Unauthenticated → auth landing ─────────────────────────────
     if (status === 'UNAUTHENTICATED' || status === 'SESSION_REVOKED') {
-      if (!inAuth) {
+      if (!inAuth && !inCallback) {
         router.replace('/(auth)');
       }
       return;
@@ -66,15 +67,20 @@ function AuthGuard() {
 
     // ── Gate 3: Onboarding required ────────────────────────────────────────
     if (status === 'ONBOARDING_REQUIRED' || (status === 'AUTHENTICATED' && !onboardingComplete)) {
-      // Allow confirm-name and onboarding screens during the onboarding journey.
-      if (!inOnboarding && !inSplash && !inConfirmName) {
-        router.replace('/(auth)/onboarding');
+      // Allow callback, confirm-name, and onboarding screens during the onboarding journey.
+      if (!inOnboarding && !inSplash && !inConfirmName && !inCallback) {
+        const { profile, user } = useAuthStore.getState();
+        const isGoogleWithoutProfileName =
+          user?.app_metadata?.provider === 'google' && !profile?.firstName;
+        if (!isGoogleWithoutProfileName) {
+          router.replace('/(auth)/onboarding');
+        }
       }
       return;
     }
 
     // ── Gate 4: Authenticated user on an auth screen → tabs ───────────────
-    if (status === 'AUTHENTICATED' && onboardingComplete && inAuth && !inSplash) {
+    if (status === 'AUTHENTICATED' && onboardingComplete && (inAuth || inCallback) && !inSplash) {
       router.replace('/(tabs)');
     }
   }, [status, isHydrated, segsKey, onboardingComplete]);
@@ -183,6 +189,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(auth)"        options={{ animation: Platform.OS === 'android' ? 'fade' : 'default' }} />
+        <Stack.Screen name="auth/callback" options={{ animation: 'none' }} />
         <Stack.Screen name="(tabs)"        options={{ animation: 'none' }} />
         <Stack.Screen name="inheritance"   options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />
         <Stack.Screen name="zakat"         options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />
