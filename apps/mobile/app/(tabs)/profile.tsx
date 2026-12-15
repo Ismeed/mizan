@@ -214,27 +214,8 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('appSettings')}</Text>
+          <Text style={styles.sectionTitle}>ABOUT</Text>
           <View style={styles.card}>
-            <SettingsRow icon="moon" title="Theme Edition" value="White & Emerald" />
-            <Divider style={styles.divider} />
-            <SettingsRow
-              icon="sliders"
-              title={t('haptics')}
-              showToggle
-              toggleValue={hapticsEnabled}
-              onToggle={toggleHaptics}
-            />
-            <Divider style={styles.divider} />
-            <SettingsRow icon="shield" title={t('biometrics')} value="Off" />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('supportSection')}</Text>
-          <View style={styles.card}>
-            <SettingsRow icon="help" title={t('helpSupport')} onPress={() => router.push('/help')} />
-            <Divider style={styles.divider} />
             <SettingsRow icon="info" title={t('aboutMizan')} onPress={() => router.push('/help/about')} />
           </View>
         </View>
@@ -244,7 +225,7 @@ export default function ProfileScreen() {
           <Text style={styles.logoutText}>{t('logout')}</Text>
         </TouchableOpacity>
 
-        <Text style={styles.versionText}>MIZAN v1.0.4 · White, Emerald &amp; Gold Edition</Text>
+        <Text style={styles.versionText}>MIZAN v1.0.7 · White, Emerald &amp; Gold Edition</Text>
       </ScrollView>
 
       {/* ── LANGUAGE MODAL ── */}

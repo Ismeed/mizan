@@ -316,13 +316,13 @@ export default function ZakatResultsScreen() {
       .map((c) => `${c.name} (${isLivestockCategory(c.id) ? 'Due in kind' : fmt(c.zakatDue, currency)})`)
       .join(', ');
     const prompt = `Explain my Zakat calculation (${madhhab} school): Declared ${fmt(totalDeclaredWealth, currency)}, Debts ${fmt(totalDebts, currency)}, Net Wealth ${fmt(netZakatableWealth, currency)}, Nisab ${fmt(nisabThreshold, currency)}, Total Zakat Due ${fmt(totalZakatDue, currency)}${catSummary ? `. Categories: ${catSummary}` : ''}. Include Qur'an & Hadith references.`;
-    router.push({ pathname: '/(tabs)/ai-assistant', params: { message: prompt } } as any);
+    router.push({ pathname: '/(tabs)/ai-assistant', params: { draft: prompt } } as any);
   };
 
   const handleAskCategoryAI = (cat: CategoryResult) => {
     const refSources = cat.references.map((r) => r.source).join(', ');
     const prompt = `Explain the Zakat ruling and references (${refSources || 'Quran & Sunnah'}) for ${cat.name} under the ${madhhab} school (Declared: ${isLivestockCategory(cat.id) ? 'Livestock' : fmt(cat.declared, currency)}, Rate: ${cat.rateLabel}).`;
-    router.push({ pathname: '/(tabs)/ai-assistant', params: { message: prompt } } as any);
+    router.push({ pathname: '/(tabs)/ai-assistant', params: { draft: prompt } } as any);
   };
 
   const handleViewCategoryEvidence = (cat: CategoryResult) => {

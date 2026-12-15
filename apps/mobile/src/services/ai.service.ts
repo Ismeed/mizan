@@ -6,8 +6,10 @@
  * as well as complete app sitemap guidance whenever a user asks how to use MIZAN.
  */
 import { apiClient } from './api.client';
+import { API_URL } from '../constants/api';
 import { Message } from '../types/api.types';
 import { useSettingsStore } from '../stores/settings.store';
+import { scriptureService } from './scripture.service';
 
 export interface AIResponse {
   content: string;
@@ -15,44 +17,147 @@ export interface AIResponse {
   sources?: Array<{ source: string; reference: string }>;
 }
 
+const BOOK_ALIASES: Array<{ id: string; label: string; pattern: RegExp }> = [
+  { id: 'bukhari', label: 'Sahih al-Bukhari', pattern: /\b(?:sahih\s+al[-\s]?)?bukhari\b/i },
+  { id: 'muslim', label: 'Sahih Muslim', pattern: /\b(?:sahih\s+)?muslim\b/i },
+  { id: 'abudawud', label: 'Sunan Abi Dawud', pattern: /\b(?:sunan\s+)?(?:abu|abi)\s*dawud\b/i },
+  { id: 'tirmidhi', label: 'Jami at-Tirmidhi', pattern: /\b(?:jami\s+at[-\s]?)?tirmidhi|tirmizi\b/i },
+  { id: 'nasai', label: "Sunan an-Nasa'i", pattern: /\b(?:sunan\s+an[-\s]?)?nasa'?i\b/i },
+  { id: 'ibnmajah', label: 'Sunan Ibn Majah', pattern: /\b(?:sunan\s+)?ibn\s*majah\b/i },
+];
+
+function isUnreachableLocalBackend(url: string): boolean {
+  return !process.env.EXPO_PUBLIC_API_URL || /localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+/i.test(url);
+}
+
+async function tryLiveQuranLookup(prompt: string): Promise<AIResponse | null> {
+  const match = prompt.match(/\b(\d{1,3})\s*:\s*(\d{1,3})\b/);
+  if (!match) return null;
+  const surah = Number(match[1]);
+  const ayah = Number(match[2]);
+  if (surah < 1 || surah > 114 || ayah < 1 || ayah > 286) return null;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const res = await fetch(
+      `https://api.alquran.cloud/v1/ayah/${surah}:${ayah}/editions/quran-uthmani,en.sahih`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const ar = json?.data?.[0];
+    const en = json?.data?.[1];
+    if (!ar?.text || !en?.text) return null;
+
+    const surahName = ar.surah?.englishName || `Surah ${surah}`;
+    const arabicClean = String(ar.text).replace(/^\uFEFF/, '').trim();
+    const englishClean = String(en.text).trim();
+
+    return {
+      content: `**${surahName} (${surah}:${ayah})** — Verbatim Uthmani Hafs & Saheeh International:\n\n${arabicClean}\n\n"${englishClean}"\n\n*This verse was fetched live from the verified Qur'anic text to guarantee zero distortion or hallucination.*`,
+      sources: [
+        { source: 'Holy Quran (Hafs)', reference: `${surahName} (${surah}:${ayah})` },
+        { source: 'Translation', reference: 'Saheeh International' },
+      ],
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function tryLiveHadithLookup(prompt: string): Promise<AIResponse | null> {
+  for (const book of BOOK_ALIASES) {
+    if (!book.pattern.test(prompt)) continue;
+    const numMatch = prompt.match(/(?:#|hadith\s*#?|no\.?\s*|number\s*)(\d{1,5})\b/i) || prompt.match(/\b(\d{1,5})\b/);
+    if (!numMatch) continue;
+    const num = Number(numMatch[1]);
+    if (!Number.isInteger(num) || num < 1) continue;
+
+    try {
+      const h = await scriptureService.getHadithByNumber(book.id, num);
+      const gradeLine = h.grades?.[0] ? `\n\n**Grading:** ${h.grades[0].grade} (${h.grades[0].name})` : '';
+      const arabicBlock = h.arabic ? `\n\n${h.arabic}` : '';
+      return {
+        content: `**${h.bookName} · Hadith #${h.hadithNumber}**${arabicBlock}\n\n"${h.english}"${gradeLine}\n\n*Retrieved directly from verified Hadith records so no chain or wording is ever fabricated.*`,
+        sources: [
+          { source: h.bookName, reference: `Hadith #${h.hadithNumber}` },
+        ],
+      };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export const aiService = {
   /**
-   * Send a message to the AI assistant and receive a live response.
+   * Send a message to MIZAN AI:
+   * 1. Calls live backend AI if a hosted EXPO_PUBLIC_API_URL is configured (fast fail if offline).
+   * 2. Performs live verified Qur'an (Surah:Ayah) & Kutub al-Sittah Hadith (#) lookups.
+   * 3. Uses MIZAN's verified Islamic knowledge engine with strict anti-hallucination refusal.
    */
   sendMessage: async (content: string, history: Message[]): Promise<AIResponse> => {
-    try {
-      const settings = useSettingsStore.getState();
-      const response = await apiClient.post('/ai/chat', {
-        content,
-        language: settings.language,
-        madhhab: settings.madhhab,
-        currency: settings.currency,
-        history: history.slice(-10).map(m => ({
-          role: m.role,
-          content: m.content,
-        })),
-      });
+    const trimmed = content.trim();
 
-      const data = response.data.data;
-      if (data && data.content) {
-        return {
-          content: data.content,
-          conversationId: data.conversationId,
-          sources: data.sources,
-        };
+    // 1. Live backend AI only when configured (never hang 15s on unreachable local dev IP)
+    if (!isUnreachableLocalBackend(API_URL)) {
+      try {
+        const settings = useSettingsStore.getState();
+        const response = await apiClient.post(
+          '/ai/chat',
+          {
+            content: trimmed,
+            language: settings.language,
+            madhhab: settings.madhhab,
+            currency: settings.currency,
+            history: history.slice(-10).map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          },
+          { timeout: 10000 }
+        );
+
+        const data = response.data?.data;
+        if (data && data.content) {
+          return {
+            content: data.content,
+            conversationId: data.conversationId,
+            sources: data.sources,
+          };
+        }
+      } catch {
+        // Proceed immediately to live verified scripture lookup & grounded knowledge engine
       }
-      return aiService.getLiveKnowledgeResponse(content);
-    } catch (_error: any) {
-      // Live Islamic Financial Knowledge Engine fallback
-      return aiService.getLiveKnowledgeResponse(content);
     }
+
+    // 2. Live verbatim Qur'an & Hadith lookups (zero fabrication)
+    const liveQuran = await tryLiveQuranLookup(trimmed);
+    if (liveQuran) return liveQuran;
+
+    const liveHadith = await tryLiveHadithLookup(trimmed);
+    if (liveHadith) return liveHadith;
+
+    // 3. Verified offline Islamic knowledge engine (with strict anti-hallucination guard)
+    return aiService.getLiveKnowledgeResponse(trimmed);
   },
 
   /**
-   * Intelligent Islamic Jurisprudence & Complete App Knowledge Engine
+   * Verified Islamic Jurisprudence & App Knowledge Engine (Zero-Hallucination Policy)
    */
   getLiveKnowledgeResponse: (prompt: string): AIResponse => {
     const q = prompt.toLowerCase().trim();
+
+    // Greetings
+    if (/^(ass?alam[uo]?\s*alaikum|salam|hello|hi|hey|good\s+(morning|afternoon|evening))[\s!?.]*$/i.test(q)) {
+      return {
+        content: `Wa Alaikum Assalam! How can I assist you today?\n\nYou can ask me about **Zakat rules & Nisab** (${useSettingsStore.getState().madhhab} school), look up any **Qur'an verse** by reference (e.g. **2:255** or **9:60**), look up a **Hadith** by book & number (e.g. **Bukhari 1** or **Muslim 2588**), or ask about **daily Adhkar**.`,
+        sources: [],
+      };
+    }
 
     // ── 0. Contextual Zakat Results Explanation ──────────────────────────────────
     if (q.startsWith('explain my zakat calculation')) {
@@ -369,30 +474,21 @@ export const aiService = {
 
     if (lang === 'ar') {
       return {
-        content: `السلام عليكم ورحمة الله وبركاته!\n\nبخصوص سؤالك عن **"${prompt}"**:\n\nفي الشريعة الإسلامية، تُقيم أحكام الزكاة والمعاملات استناداً إلى القرآن الكريم، والسنة النبوية المطهرة، وإجماع المذاهب الفقهية المعتبرة (المالكي، الحنفي، الشافعي، الحنبلي، الجعفري).\n\n• **حاسبة الزكاة:** احسب زكاة أموالك، ذهبك، تجارتك، وزروعك بدقة مع الأدلة الشرعية.\n• **القرآن والحديث والأذكار:** تصفح قسم النصوص والأذكار اليومية.\n• **المواريث:** قريباً بإذن الله.\n\nتفضل بطرح أي سؤال حول الزكاة أو القرآن أو الحديث أو الأذكار!`,
-        sources: [
-          { source: 'القرآن الكريم', reference: 'سورة التوبة (9:60، 9:103)' },
-          { source: 'قاعدة معارف ميزان الشرعية', reference: 'توجيهات فقهية معتمدة' }
-        ]
+        content: `لا أملك نصاً شرعياً موثقاً أو فتوى محققة لهذا السؤال تحديداً في قاعدة البيانات الحالية، ولن أخمّن أو أختلق حكماً أو دليلاً.\n\nيمكنني مساعدتك فوراً وبأدلة موثقة في:\n• **القرآن الكريم:** اكتب رقم السورة والآية (مثال: **2:255** أو **9:60**).\n• **الحديث الشريف:** اكتب اسم الكتاب ورقم الحديث (مثال: **Bukhari 1** أو **Muslim 2588**).\n• **فقه الزكاة والمذاهب والأذكار:** النصاب، الحول، زكاة المال والذهب والتجارة والزروع والأنعام.\n\nللفتاوى الشخصية الخاصة، يُرجى استشارة عالم شرعي معتمد.`,
+        sources: [],
       };
     }
 
     if (lang === 'ha') {
       return {
-        content: `Assalamu Alaikum!\n\nGame da tambayarku a kan **"${prompt}"**:\n\nA Shari'ar Musulunci, ana lissafin Zakka da ibadu bisa tanadin Al-Qur'ani mai girma, Sunnah ingantacciya, da Malaman Madhhabobi (Maliki, Hanafi, Shafi'i, Hanbali, Ja'fari).\n\n• **Zakka:** Shiga shafin Zakka domin lissafa zakkarku cikin sauƙi tare da ayoyi da hadisai.\n• **Al-Qur'ani, Hadisi & Adhkar:** Duba sashen Scripture domin karatu da tasbihi.\n• **Gado (Mirath):** Yana nan tafe nan ba da jimawa ba.\n\nYi kowace tambaya game da Zakka, Al-Qur'ani, Hadisi, ko Adhkar!`,
-        sources: [
-          { source: "Al-Qur'ani Mai Girma", reference: 'Surah At-Tawbah (9:60, 9:103)' },
-          { source: 'Cibiyar Ilimi Ta MIZAN', reference: 'Ingantacciyar Fatawa' }
-        ]
+        content: `Ba ni da tabbataccen nassi ko fatawa mai tushe kan wannan tambayar a yanzu, kuma MIZAN AI ba ya ƙirƙirar hukuncin Shari'a ko nassi ba tare da tabbaci ba.\n\nZan iya taimaka maka nan take da sahihan dalilai kan:\n• **Al-Qur'ani:** Rubuta lambar surah da ayah (misali: **2:255** ko **9:60**).\n• **Hadisi:** Rubuta littafi da lambar hadisi (misali: **Bukhari 1** ko **Muslim 2588**).\n• **Zakka, Madhhab da Adhkar:** Nisab, Hawl, Zakkar kuɗi, zinare, kasuwanci, amfanin gona da dabbobi.\n\nDon takamaiman fatawa ta musamman, tuntuɓi malami mai ilimi.`,
+        sources: [],
       };
     }
 
     return {
-      content: `Assalamu Alaikum!\n\nRegarding **"${prompt}"**:\n\nMIZAN guides you strictly using the Qur'an, authentic Sunnah, and classical Fiqh across all recognized Madhhabs (Maliki, Hanafi, Shafi'i, Hanbali, Ja'fari).\n\n• **Zakat Calculator:** Calculate Cash, Gold/Silver, Business, Investments, Agriculture & Livestock with full Qur'an & Hadith citations.\n• **Qur'an, Hadith & Adhkar:** Open the **Scripture** tab for curated verses, authentic Ahadith, and daily Adhkar counters.\n• **Inheritance (Mirath):** Coming soon.\n\nAsk me any specific question about Zakat rules, Nisab, a Surah/Hadith, or daily Adhkar!`,
-      sources: [
-        { source: 'Holy Quran', reference: 'Surah At-Tawbah (9:60, 9:103)' },
-        { source: 'MIZAN Shariah Knowledge Base', reference: 'Verified Guidance' }
-      ]
+      content: `I do not have a verified primary ruling or citation on record for **"${prompt}"**, and **MIZAN AI will never guess or fabricate** Qur'anic verses, Hadith chains, or religious rulings.\n\n**What I can verify for you right now:**\n• **Exact Qur'an Verse Lookup:** Type any Surah:Ayah reference (e.g. **2:255**, **9:60**, **18:10**) to retrieve the verbatim Uthmani Hafs text & translation.\n• **Exact Hadith Lookup:** Type any of the Six Books + number (e.g. **Bukhari 1**, **Muslim 2588**, **Abu Dawud 1035**) to fetch the verified Arabic, English, and grading.\n• **Zakat, Fiqh & Adhkar:** Ask about Nisab, Hawl, 8 recipients, gold/silver, business, stocks, agriculture, livestock, debts, or Madhhab differences.\n\nFor personal fatwas outside these verified texts, please consult a qualified scholar.`,
+      sources: [],
     };
   },
 

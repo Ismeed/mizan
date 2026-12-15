@@ -47,10 +47,12 @@ export default function AuthLandingScreen() {
     }
 
     setIsGoogleLoading(true);
+    let succeeded = false;
     try {
       const result = await authSupabaseService.signInWithGoogle();
 
       if (Platform.OS === 'web' && !result) {
+        succeeded = true;
         return;
       }
 
@@ -59,15 +61,16 @@ export default function AuthLandingScreen() {
         return;
       }
 
+      succeeded = true;
       useAuthStore.getState().setSession(result.session, result.profile);
 
       const user = result.user;
 
       if (result.profile?.onboardingCompleted) {
-        router.replace('/(tabs)');
+        router.replace('/(auth)/splash');
       } else {
         const proposedName = resolveGoogleFullName(user) || resolveGoogleFirstName(user);
-        router.push({
+        router.replace({
           pathname: '/(auth)/confirm-name',
           params: { googleName: proposedName },
         });
@@ -75,9 +78,27 @@ export default function AuthLandingScreen() {
     } catch (err: any) {
       setErrorMsg(err?.message ?? 'Google sign-in failed. Please try again.');
     } finally {
-      setIsGoogleLoading(false);
+      if (!succeeded) {
+        setIsGoogleLoading(false);
+      }
     }
   };
+
+  if (isGoogleLoading) {
+    return (
+      <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.splashOverlay}>
+        <View style={styles.splashCenter}>
+          <Logo size={92} showText={false} markVariant="emerald" />
+          <Text style={styles.appName}>MIZAN</Text>
+          <Text style={styles.splashSub}>JUSTICE IN EVERY CALCULATION</Text>
+          <View style={styles.splashLoaderRow}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.splashStatus}>Completing Google sign-in…</Text>
+          </View>
+        </View>
+      </SafeScreen>
+    );
+  }
 
   return (
     <SafeScreen edges={['top', 'bottom', 'left', 'right']} style={styles.screen}>
@@ -134,14 +155,10 @@ export default function AuthLandingScreen() {
             disabled={isGoogleLoading}
           >
             <View style={styles.googleIconBg}>
-              {isGoogleLoading ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <MizanIcon name="google" size={18} />
-              )}
+              <MizanIcon name="google" size={18} />
             </View>
             <Text style={styles.googleBtnText} numberOfLines={1}>
-              {isGoogleLoading ? 'Connecting...' : 'Continue with Google'}
+              Continue with Google
             </Text>
             <View style={styles.recommendedBadge}>
               <Text style={styles.recommendedText}>Fast</Text>
@@ -185,6 +202,33 @@ export default function AuthLandingScreen() {
 const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.background,
+  },
+  splashOverlay: {
+    backgroundColor: colors.background,
+  },
+  splashCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+  splashSub: {
+    marginTop: 6,
+    fontFamily: typography.bodySemiBold,
+    fontSize: 11,
+    letterSpacing: 3,
+    color: colors.goldText,
+  },
+  splashLoaderRow: {
+    marginTop: spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  splashStatus: {
+    fontFamily: typography.bodyMedium,
+    fontSize: 13.5,
+    color: colors.textSecondary,
   },
   ornamentWrap: {
     position: 'absolute',

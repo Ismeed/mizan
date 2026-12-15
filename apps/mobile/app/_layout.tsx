@@ -90,9 +90,9 @@ function AuthGuard() {
       return;
     }
 
-    // ── Gate 4: Authenticated user on an auth screen → tabs ───────────────
+    // ── Gate 4: Authenticated user on an auth/callback screen → Splash → Tabs ─
     if (status === 'AUTHENTICATED' && onboardingComplete && (inAuth || inCallback) && !inSplash) {
-      router.replace('/(tabs)');
+      router.replace('/(auth)/splash');
     }
   }, [status, isHydrated, segsKey, onboardingComplete]);
 
@@ -212,6 +212,7 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)"        options={{ animation: Platform.OS === 'android' ? 'fade' : 'default' }} />
         <Stack.Screen name="auth/callback" options={{ animation: 'none' }} />
         <Stack.Screen name="(tabs)"        options={{ animation: 'none' }} />
+        <Stack.Screen name="scripture"     options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />
         <Stack.Screen name="inheritance"   options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />
         <Stack.Screen name="zakat"         options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />
         <Stack.Screen name="help"          options={{ animation: Platform.OS === 'android' ? 'fade' : 'slide_from_right' }} />

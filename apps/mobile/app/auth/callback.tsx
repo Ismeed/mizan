@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Logo } from '../../src/components/ui/Logo';
 import { colors } from '../../src/constants/colors';
 import { typography } from '../../src/constants/typography';
 import {
@@ -15,21 +15,19 @@ import { supabase } from '../../src/lib/supabase';
 
 /**
  * Fallback route for Android / iOS deep-link redirects (`mizan://auth/callback`)
- * if the OS routes the redirect Intent directly to Expo Router instead of
- * returning it exclusively through `WebBrowser.openAuthSessionAsync`.
+ * Styled identically to the MIZAN Splash screen so returning from Google OAuth
+ * transitions seamlessly: Google -> Splash -> Home without flashing Sign-In.
  */
 export default function OAuthCallbackScreen() {
   const router = useRouter();
-  const [statusText, setStatusText] = useState('Completing Google sign-in...');
+  const [statusText, setStatusText] = useState('Completing Google sign-in…');
 
   useEffect(() => {
     let active = true;
 
     (async () => {
       try {
-        // Give `WebBrowser.openAuthSessionAsync` a brief window to consume the
-        // session directly if it is already handling the same callback.
-        await new Promise((r) => setTimeout(r, 350));
+        await new Promise((r) => setTimeout(r, 300));
         if (!active) return;
 
         const existing = await supabase.auth.getSession();
@@ -39,7 +37,7 @@ export default function OAuthCallbackScreen() {
           if (restored) {
             useAuthStore.getState().setSession(restored.session, restored.profile);
             if (restored.profile?.onboardingCompleted) {
-              router.replace('/(tabs)');
+              router.replace('/(auth)/splash');
             } else {
               const proposedName =
                 resolveGoogleFullName(restored.user) ||
@@ -60,7 +58,7 @@ export default function OAuthCallbackScreen() {
           if (result) {
             useAuthStore.getState().setSession(result.session, result.profile);
             if (result.profile?.onboardingCompleted) {
-              router.replace('/(tabs)');
+              router.replace('/(auth)/splash');
             } else {
               const proposedName =
                 resolveGoogleFullName(result.user) ||
@@ -94,8 +92,13 @@ export default function OAuthCallbackScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.inner}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.text}>{statusText}</Text>
+        <Logo size={92} showText={false} markVariant="emerald" />
+        <Text style={styles.brand}>MIZAN</Text>
+        <Text style={styles.tagline}>JUSTICE IN EVERY CALCULATION</Text>
+        <View style={styles.loaderRow}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={styles.text}>{statusText}</Text>
+        </View>
       </View>
     </View>
   );
@@ -110,13 +113,32 @@ const styles = StyleSheet.create({
   },
   inner: {
     alignItems: 'center',
-    gap: 16,
     paddingHorizontal: 32,
   },
-  text: {
+  brand: {
+    marginTop: 14,
+    fontFamily: typography.heading,
+    fontSize: 34,
     color: colors.textPrimary,
+    letterSpacing: 7,
+  },
+  tagline: {
+    marginTop: 6,
     fontFamily: typography.bodySemiBold,
-    fontSize: 15,
+    fontSize: 10.5,
+    color: colors.goldText,
+    letterSpacing: 2.8,
+  },
+  loaderRow: {
+    marginTop: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  text: {
+    color: colors.textSecondary,
+    fontFamily: typography.bodyMedium,
+    fontSize: 13.5,
     textAlign: 'center',
   },
 });

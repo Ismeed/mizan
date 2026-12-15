@@ -12,6 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Logo } from '../../src/components/ui/Logo';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -43,46 +44,44 @@ export default function SplashScreen() {
   useEffect(() => {
     StatusBar.setHidden(true);
 
-    // 1) Logo fade + scale (0 → 1, 0.92 → 1.0) over 600ms
+    // 1) Logo fade + scale (0 → 1, 0.92 → 1.0) over 450ms
     Animated.parallel([
       Animated.timing(logoOpacity, {
         toValue: 1,
-        duration: 600,
+        duration: 450,
         useNativeDriver: true,
       }),
       Animated.timing(logoScale, {
         toValue: 1,
-        duration: 600,
+        duration: 450,
         useNativeDriver: true,
       }),
       Animated.timing(glowOpacity, {
         toValue: 1,
-        duration: 800,
+        duration: 600,
         useNativeDriver: true,
       }),
     ]).start();
 
-    // 2) Text fades in 300ms after logo starts
+    // 2) Text fades in 200ms after logo starts
     Animated.timing(textOpacity, {
       toValue: 1,
-      duration: 500,
-      delay: 300,
+      duration: 400,
+      delay: 200,
       useNativeDriver: true,
     }).start();
 
-    // 3) After 2.5 seconds, fade entire screen out before navigating
+    // 3) After 1.25 seconds, fade out cleanly into Home tabs
     const timer = setTimeout(() => {
       Animated.timing(screenOpacity, {
         toValue: 0,
-        duration: 400,
+        duration: 300,
         useNativeDriver: true,
       }).start(() => {
         StatusBar.setHidden(false);
-        // Transition to Dashboard — AuthGuard ensures only authenticated
-        // users with completed onboarding reach /(tabs)
         router.replace('/(tabs)');
       });
-    }, 2500);
+    }, 1250);
 
     return () => {
       clearTimeout(timer);
@@ -90,18 +89,16 @@ export default function SplashScreen() {
     };
   }, []);
 
-  const logoSize = Math.min(SCREEN_WIDTH * 0.62, 260);
+  const logoSize = 104;
 
   return (
     <Animated.View style={[styles.root, { opacity: screenOpacity }]}>
-      {/* ── Background gradient (very dark emerald → rich green → darker) ── */}
       <LinearGradient
         colors={['#FFFFFF', '#F7F9F7', '#F2F7F4', '#EAF3EE']}
         locations={[0, 0.35, 0.70, 1]}
         style={StyleSheet.absoluteFill}
       />
 
-      {/* ── Radial glow behind logo (centered, slightly above middle) ── */}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -117,7 +114,6 @@ export default function SplashScreen() {
         ]}
       />
 
-      {/* ── Golden particles ── */}
       {PARTICLES.map((p, i) => (
         <View
           key={i}
@@ -137,8 +133,6 @@ export default function SplashScreen() {
 
       {/* ── Main content ── */}
       <View style={styles.content}>
-
-        {/* ── Logo container ── */}
         <Animated.View
           style={[
             styles.logoWrapper,
@@ -150,14 +144,8 @@ export default function SplashScreen() {
             },
           ]}
         >
-          {/* Soft glow halo behind logo */}
-          <View style={[styles.logoGlow, { width: logoSize * 1.3, height: logoSize * 1.3, borderRadius: logoSize * 0.65, top: -(logoSize * 0.15), left: -(logoSize * 0.15) }]} />
-
-          <Image
-            source={require('../../assets/logo.png')}
-            style={{ width: logoSize, height: logoSize }}
-            resizeMode="contain"
-          />
+          <View style={[styles.logoGlow, { width: logoSize * 1.45, height: logoSize * 1.45, borderRadius: logoSize * 0.72, top: -(logoSize * 0.22), left: -(logoSize * 0.22) }]} />
+          <Logo size={logoSize} showText={false} markVariant="emerald" />
         </Animated.View>
 
         {/* ── Text block (MIZAN + tagline) ── */}

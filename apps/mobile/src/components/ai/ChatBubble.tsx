@@ -11,21 +11,67 @@ interface ChatBubbleProps {
   timestamp: string;
 }
 
+function renderInlineBold(line: string, isUser: boolean) {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <Text
+          key={i}
+          style={[
+            styles.boldText,
+            { color: isUser ? colors.white : colors.primaryDark },
+          ]}
+        >
+          {part.slice(2, -2)}
+        </Text>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+function isArabicParagraph(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  const arabicChars = (trimmed.match(/[\u0600-\u06FF]/g) || []).length;
+  return arabicChars > 6 && arabicChars / trimmed.length > 0.45;
+}
+
 export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, isUser, timestamp }) => {
+  const paragraphs = message.split('\n');
+
   return (
     <View style={[styles.container, isUser ? styles.userContainer : styles.aiContainer]}>
       {!isUser && (
         <View style={styles.avatarContainer}>
           <View style={styles.aiBadge}>
-            <MizanIcon name="ai-star" size={16} color={colors.secondaryLight} accentColor={colors.secondary} duotone />
+            <MizanIcon name="ai-star" size={15} color={colors.secondaryLight} accentColor={colors.secondary} duotone />
           </View>
         </View>
       )}
 
       <View style={[styles.bubble, isUser ? styles.userBubble : styles.aiBubble]}>
-        <Text style={[styles.text, isUser ? styles.userText : styles.aiText]}>
-          {message}
-        </Text>
+        {!isUser && <Text style={styles.aiSenderLabel}>MIZAN AI · Verified Guidance</Text>}
+
+        {paragraphs.map((line, idx) => {
+          if (!line.trim()) {
+            return <View key={idx} style={styles.paragraphSpacer} />;
+          }
+          if (!isUser && isArabicParagraph(line)) {
+            return (
+              <View key={idx} style={styles.arabicSnippet}>
+                <Text style={styles.arabicSnippetText}>{line.trim()}</Text>
+              </View>
+            );
+          }
+          return (
+            <Text key={idx} style={[styles.text, isUser ? styles.userText : styles.aiText]}>
+              {renderInlineBold(line, isUser)}
+            </Text>
+          );
+        })}
+
         <Text style={[styles.timestamp, isUser ? styles.userTimestamp : styles.aiTimestamp]}>
           {timestamp}
         </Text>
@@ -37,8 +83,8 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, isUser, timesta
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    marginBottom: spacing.md,
-    maxWidth: '88%',
+    marginBottom: spacing.sm,
+    maxWidth: '90%',
   },
   userContainer: {
     alignSelf: 'flex-end',
@@ -48,48 +94,81 @@ const styles = StyleSheet.create({
   },
   avatarContainer: {
     marginRight: spacing.xs,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
+    paddingTop: 2,
   },
   aiBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 11,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     borderWidth: 1,
-    borderColor: colors.borderGold,
+    borderColor: colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bubble: {
     flexShrink: 1,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 15,
     paddingVertical: 12,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.xl,
   },
   userBubble: {
     backgroundColor: colors.primary,
-    borderBottomRightRadius: 4,
+    borderBottomRightRadius: 6,
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.14,
     shadowRadius: 8,
     elevation: 2,
   },
   aiBubble: {
     backgroundColor: colors.surface,
-    borderBottomLeftRadius: 4,
+    borderTopLeftRadius: 6,
     borderWidth: 1,
     borderColor: colors.border,
     shadowColor: '#0A2218',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 2,
+  },
+  aiSenderLabel: {
+    fontFamily: typography.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: colors.goldText,
+    marginBottom: 6,
+  },
+  paragraphSpacer: {
+    height: 6,
+  },
+  arabicSnippet: {
+    backgroundColor: colors.cream,
+    borderRadius: borderRadius.md,
+    borderRightWidth: 3,
+    borderRightColor: colors.secondary,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginVertical: 6,
+  },
+  arabicSnippetText: {
+    fontFamily: typography.arabicMushaf,
+    fontSize: 21,
+    lineHeight: 38,
+    color: colors.textPrimary,
+    textAlign: 'right',
   },
   text: {
     fontFamily: typography.body,
     fontSize: 14.5,
     lineHeight: 22,
+  },
+  boldText: {
+    fontFamily: typography.bodyBold,
   },
   userText: {
     color: colors.white,
@@ -100,7 +179,7 @@ const styles = StyleSheet.create({
   timestamp: {
     fontFamily: typography.body,
     fontSize: 10,
-    marginTop: spacing.xs,
+    marginTop: 6,
     alignSelf: 'flex-end',
   },
   userTimestamp: {

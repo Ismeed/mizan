@@ -20,18 +20,20 @@ export default function HomeScreen() {
   const madhhabLabel = MadhhabProvider.getDisplayName(madhhab);
   const firstName = user?.name?.split(' ')[0] || 'Friend';
 
-  const openScriptureTab = (tab: 'quran' | 'hadith' | 'adhkar') => {
-    router.push({
-      pathname: '/(tabs)/learn',
-      params: { tab },
-    } as any);
+  const openDedicatedSection = (section: 'quran' | 'hadith' | 'adhkar') => {
+    router.push(`/scripture/${section}` as any);
   };
 
-  const askAIPrompt = (message: string) => {
-    router.push({
-      pathname: '/(tabs)/ai-assistant',
-      params: { message },
-    } as any);
+  const openScriptureHub = () => {
+    router.push('/(tabs)/learn' as any);
+  };
+
+  const openMizanAI = (draft?: string) => {
+    router.push(
+      draft
+        ? ({ pathname: '/(tabs)/ai-assistant', params: { draft } } as any)
+        : ('/(tabs)/ai-assistant' as any)
+    );
   };
 
   const handleMirathComingSoon = () => {
@@ -40,8 +42,8 @@ export default function HomeScreen() {
       'We are starting with Zakat to deliver a focused, effortless experience. The full Mirath calculator is coming soon — and you can ask MIZAN AI any inheritance question anytime.',
       [
         {
-          text: 'Ask MIZAN AI',
-          onPress: () => askAIPrompt('Explain Islamic inheritance (Mirath) basics from Surah An-Nisa.'),
+          text: 'Open MIZAN AI',
+          onPress: () => openMizanAI(),
         },
         { text: 'Close', style: 'cancel' },
       ]
@@ -138,37 +140,37 @@ export default function HomeScreen() {
         {/* ── Daily Worship & Knowledge Bento ── */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionLabel}>Daily Worship &amp; Knowledge</Text>
-          <TouchableOpacity onPress={() => openScriptureTab('quran')} activeOpacity={0.7}>
+          <TouchableOpacity onPress={openScriptureHub} activeOpacity={0.7}>
             <Text style={styles.sectionAction}>Explore All</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.scriptureRow}>
-          <TouchableOpacity style={styles.scriptureTile} onPress={() => openScriptureTab('quran')} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.scriptureTile} onPress={() => openDedicatedSection('quran')} activeOpacity={0.8}>
             <Text style={styles.arabicScriptBadge}>القرآن</Text>
             <View style={styles.scriptureIcon}>
               <MizanIcon name="quran" size={22} color={colors.primary} accentColor={colors.secondary} duotone />
             </View>
             <Text style={styles.scriptureTitle}>Qur&apos;an</Text>
-            <Text style={styles.scriptureSub}>Key Verses</Text>
+            <Text style={styles.scriptureSub}>604 Pages</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.scriptureTile} onPress={() => openScriptureTab('hadith')} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.scriptureTile} onPress={() => openDedicatedSection('hadith')} activeOpacity={0.8}>
             <Text style={styles.arabicScriptBadge}>الحديث</Text>
             <View style={[styles.scriptureIcon, styles.scriptureIconGold]}>
               <MizanIcon name="hadith" size={22} color={colors.goldText} accentColor={colors.secondary} duotone />
             </View>
             <Text style={styles.scriptureTitle}>Hadith</Text>
-            <Text style={styles.scriptureSub}>Authentic</Text>
+            <Text style={styles.scriptureSub}>6 Collections</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.scriptureTile} onPress={() => openScriptureTab('adhkar')} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.scriptureTile} onPress={() => openDedicatedSection('adhkar')} activeOpacity={0.8}>
             <Text style={styles.arabicScriptBadge}>الأذكار</Text>
             <View style={styles.scriptureIcon}>
               <MizanIcon name="adhkar" size={22} color={colors.primary} accentColor={colors.secondary} duotone />
             </View>
             <Text style={styles.scriptureTitle}>Adhkar</Text>
-            <Text style={styles.scriptureSub}>+ Tasbih</Text>
+            <Text style={styles.scriptureSub}>Hisn al-Muslim</Text>
           </TouchableOpacity>
         </View>
 
@@ -176,7 +178,7 @@ export default function HomeScreen() {
         <View style={styles.aiCard}>
           <TouchableOpacity
             style={styles.aiCardTop}
-            onPress={() => router.push('/(tabs)/ai-assistant')}
+            onPress={() => openMizanAI()}
             activeOpacity={0.8}
           >
             <View style={styles.aiCrest}>
@@ -184,29 +186,12 @@ export default function HomeScreen() {
             </View>
             <View style={styles.aiTextWrap}>
               <Text style={styles.aiTitle}>MIZAN Islamic AI</Text>
-              <Text style={styles.aiSub}>Contextual rulings backed by Qur&apos;an &amp; Hadith</Text>
+              <Text style={styles.aiSub}>Ask anything — grounded in Qur&apos;an &amp; Hadith</Text>
             </View>
             <View style={styles.aiGoCircle}>
               <MizanIcon name="chevron-right" size={18} color={colors.primary} />
             </View>
           </TouchableOpacity>
-
-          <View style={styles.aiChipsRow}>
-            <TouchableOpacity
-              style={styles.aiChip}
-              onPress={() => askAIPrompt('What is the Nisab for gold and silver?')}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.aiChipText}>Gold &amp; Silver Nisab</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.aiChip}
-              onPress={() => askAIPrompt('Who are the 8 recipients of Zakat (9:60)?')}
-              activeOpacity={0.75}
-            >
-              <Text style={styles.aiChipText}>8 Recipients (9:60)</Text>
-            </TouchableOpacity>
-          </View>
         </View>
 
         {/* ── Single Upcoming Module: Mirath Coming Soon ── */}

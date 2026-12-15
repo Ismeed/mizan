@@ -43,4 +43,16 @@ describe('MIZAN Zakat-First AI & Islamic Library Consistency', () => {
       expect(item.source.length).toBeGreaterThan(0);
     });
   });
+
+  test('refuses to hallucinate or attach unrelated citations for unverified questions', () => {
+    const res = aiService.getLiveKnowledgeResponse('What is the ruling on futuristic space station leases?');
+    expect(res.content).toContain('will never guess or fabricate');
+    expect(res.sources).toEqual([]);
+  });
+
+  test('responds warmly to greetings without fabricated citations', () => {
+    const res = aiService.getLiveKnowledgeResponse('Assalamu Alaikum');
+    expect(res.content).toContain('Wa Alaikum Assalam');
+    expect(res.sources).toEqual([]);
+  });
 });
